@@ -136,30 +136,30 @@
       "url": "https://studies.unifr.ch/en/bachelor/lang/french"
     },
     {
-      "contentSha256": "7b5be90a135997de733ab77516dc4b95cc00e206348f6face3cf8ad014f95f87",
+      "contentSha256": "26c510b0f28579d5229ca35fe6630c18d07936956cab1d047ff8452bbe29c87f",
       "id": "directory-bachelor-lang-bilingualism",
       "programmeIds": [
         "bachelor-lang-bilingualism"
       ],
-      "sha256": "d7d92e9c1a87975f2825eb1aed50729650b6740f5c8dc8500023cea516537077",
+      "sha256": "2c507e11059b2bdc08c9a649f0d1ab31c2fb79acaec3e31128358cde6ab29d8a",
       "url": "https://studies.unifr.ch/en/bachelor/lang/bilingualism"
     },
     {
-      "contentSha256": "20fc48f33394f5386d3ce9c6f2d4bedf2e34ed8b63063b6e9afefd199cea6e8a",
+      "contentSha256": "190f9956e141272ac356ce7f7a10a4e1e63c080205167dde3b3ca7b8a2460757",
       "id": "directory-bachelor-lang-german",
       "programmeIds": [
         "bachelor-lang-german"
       ],
-      "sha256": "763b2f7bb0fa51a9b1d9a9bcc29ec05067a0c237f18bf301fcc5d39aaf34346f",
+      "sha256": "998cdb03495cfeebd72d147b3ad906f337a6bb98701e712fd0b43ae1a6a17ecf",
       "url": "https://studies.unifr.ch/en/bachelor/lang/german"
     },
     {
-      "contentSha256": "039dd94f090c693638b97b158aeb4ede83d8f5e19b134d1216b081b66e9372bf",
+      "contentSha256": "1fcbe65dec107cc02e470ca4d9184e4c68b035a6065fb6a793f131173538fbbd",
       "id": "directory-bachelor-lang-germanliterature",
       "programmeIds": [
         "bachelor-lang-germanliterature"
       ],
-      "sha256": "9bad7f17bd19f37b11ef70eb87c76c0c1505046a4ee002b03d655c9f52bbc9c2",
+      "sha256": "df5dbd4530c0936d661d9f0fa971fe8f73a9867092921c098caa31c32fdf82fc",
       "url": "https://studies.unifr.ch/en/bachelor/lang/germanliterature"
     },
     {
@@ -424,21 +424,21 @@
       "url": "https://studies.unifr.ch/en/bachelor/sci/biology"
     },
     {
-      "contentSha256": "5049db45c7bc3800b6554b01dc6c7937cd282afe45c6723dc9a6175c6d0e447a",
+      "contentSha256": "9f864b1fd695d84086812fb4a4418cbfc7d2a75b1f59f83804b666fab05823f1",
       "id": "directory-bachelor-sci-chemistry",
       "programmeIds": [
         "bachelor-sci-chemistry"
       ],
-      "sha256": "330ba59a3a3fc23ef5749a710746fe2b711bc5c57ccbefc4d0d7e11aed2d0581",
+      "sha256": "fb68b805808fd77a63d0a500f6e1918da6f244eaf4caedadf6586ed8a34f6100",
       "url": "https://studies.unifr.ch/en/bachelor/sci/chemistry"
     },
     {
-      "contentSha256": "55612439d18bc8ce45090247892ece0ff4fdadfc3f508201c5cde0bb80b3b930",
+      "contentSha256": "ea47e46859334b6e5b9d2091c931d51eec4a7baf41d91ccf8f96c28ccb0534c8",
       "id": "directory-bachelor-sci-earthsciences",
       "programmeIds": [
         "bachelor-sci-earthsciences"
       ],
-      "sha256": "c3cc596d03b27ba0e0ea859db8a579a0816a2c3bf63b8696cc09b3c39eade5b3",
+      "sha256": "21c72a700e81ddf2ffc4b146e37cb20797f5b56e0e5eef131c4fd598c730cacf",
       "url": "https://studies.unifr.ch/en/bachelor/sci/earthsciences"
     },
     {
@@ -478,12 +478,12 @@
       "url": "https://studies.unifr.ch/en/bachelor/sci/physics"
     },
     {
-      "contentSha256": "97be6288dad6ac13afc1e49bcc7d36d77eacbbebcc3b46d2b6f30963564fb647",
+      "contentSha256": "3b5d91019c62d0870569c38af5eb7bbe5088bdc0288ebfcd82889a9732d189a9",
       "id": "directory-bachelor-medspo-humanmedicine",
       "programmeIds": [
         "bachelor-medspo-humanmedicine"
       ],
-      "sha256": "bdf36e7f551c60514072c3fc9ca26971101c5b1ce27fff73504c844aaed907ab",
+      "sha256": "77cac9642d2ffe7385142fdcf454f778435208a686202a815fda82ce1dfadfd7",
       "url": "https://studies.unifr.ch/en/bachelor/medspo/humanmedicine"
     },
     {
@@ -523,12 +523,12 @@
       "url": "https://studies.unifr.ch/en/bachelor/digitinf/informatics"
     },
     {
-      "contentSha256": "1e71907dfefd9634347d877bce04134c28231529f5392be86f49706489489fce",
+      "contentSha256": "3a21e30bab6d019010617911024c3dac5cac444d7295ee4674079fac7968e4e0",
       "id": "directory-bachelor-teach-teacheredu0",
       "programmeIds": [
         "bachelor-teach-teacheredu0"
       ],
-      "sha256": "65c0b85841f686f2086054fe5ac542fcb9fe3f9b1b91786af4f1b47b37d84cd7",
+      "sha256": "237f5e8edd36eaee29053038634be95779ff57a1810ac019443fa96ab42f4bd0",
       "url": "https://studies.unifr.ch/en/bachelor/teach/teacheredu0"
     },
     {
@@ -748,12 +748,12 @@
       "url": "https://studies.unifr.ch/en/master/lang/foundationalcurriculum30"
     },
     {
-      "contentSha256": "4189a605042f988077211bfea62d5327ee4644b209131de07acd83640a9baf63",
+      "contentSha256": "c91eb398c783dba3b6c7827b5eba0e7e70cd8c5a69074e3dac64da763cb6dfa7",
       "id": "directory-master-lang-german",
       "programmeIds": [
         "master-lang-german"
       ],
-      "sha256": "b3ee0e142ebaa869064e4448f80ed1384b51afb8d3dba4d568fc363a2a54e2c8",
+      "sha256": "1514f6e14c8aedbd524304dc34fb527c3bc467de4f82c6e619df4fc89a03d7e5",
       "url": "https://studies.unifr.ch/en/master/lang/german"
     },
     {
@@ -1261,12 +1261,12 @@
       "url": "https://studies.unifr.ch/en/master/teach/teacheredu1"
     },
     {
-      "contentSha256": "1c3aec2619e2a6a7973f9c72d21ec4591a97a449d2c3aa2699fb6545fd1ab299",
+      "contentSha256": "1c2012d975a0f4cdf5991164250b5e15f17b8040d8113e918e175501412e5f78",
       "id": "directory-master-teach-teacheredu2",
       "programmeIds": [
         "master-teach-teacheredu2"
       ],
-      "sha256": "ec9facf99acc6f123630255ab6a7e2aeda142ba4fff7f12a7654ccca9c4669a8",
+      "sha256": "f9aaff15f28a0c4ab3ae337882979873600789977171354548c8d9e9c9060e5d",
       "url": "https://studies.unifr.ch/en/master/teach/teacheredu2"
     },
     {
@@ -1297,12 +1297,12 @@
       "url": "https://studies.unifr.ch/en/master/int/environmentalhumanitiessustainability"
     },
     {
-      "contentSha256": "34523f97933d28d5005a1aba35d7d53365edd783f4362a7e8a271e97cc882671",
+      "contentSha256": "5b2cbbe6eabfdc20f1944a6b7977ccef8cb75c6f85ab6ebc2a9265577780ef1d",
       "id": "directory-master-int-familystudies",
       "programmeIds": [
         "master-int-familystudies"
       ],
-      "sha256": "be8daab343e60130f9980fef519330f73e941f21fb36b07e7be50fb3ba7c016a",
+      "sha256": "9f5aa8b5ded21d7f47cdeda47f97ba92866fd0810deed76818602d9bfc4dc509",
       "url": "https://studies.unifr.ch/en/master/int/familystudies"
     },
     {
@@ -1333,12 +1333,12 @@
       "url": "https://www.unifr.ch/ses/en/studies/minors/"
     },
     {
-      "contentSha256": "36f498a91fa6e18c2dfda020beff93b84449944bf3c2033a0b3bcbf45a13f27c",
+      "contentSha256": "ed108244ec4900f98f66102f1ee1c18f93c103773f9b4720f6b65219e6b9ed89",
       "id": "bi-department",
       "programmeIds": [
         "bachelor-digitinf-businessinformatics"
       ],
-      "sha256": "f944ab257928671cdc2c9cd06d865f8baaf69293530550363a8cab61f132d432",
+      "sha256": "a395bbdb2c50c90115808f0bfe1f5e8630837a227d6e05054d468956dde61ab5",
       "url": "https://www.unifr.ch/inf/en/bsc-minor-business-informatics.html"
     },
     {
@@ -1374,10 +1374,10 @@
       "url": "https://www.unifr.ch/psycho/de/studium/bachelor/"
     },
     {
-      "contentSha256": "335e2d28f8ff881f35fcf52027266e828111625d6f2cc12693ce91b72f580d77",
+      "contentSha256": "4b2e5c57c67455c006f3cd2a2fa0ab273d31076b5b82a28da38dc648bfe09b5b",
       "id": "psychology-plans",
       "programmeIds": [],
-      "sha256": "74fbd337866b7afeb894f6cfe14cb72f6ae0a3fa494431cf0d51b010728a25c2",
+      "sha256": "f9a3acdfb3c3743e2fdf77835d90d07e3cbbf01b05c271ecdd2148b4b787bca9",
       "url": "https://www.unifr.ch/psycho/de/studium/studienplaene-and-reglemente.html"
     },
     {
@@ -1390,32 +1390,32 @@
       "url": "https://www.unifr.ch/psycho/assets/public/bachelor/plans/PLE_Psycho_BA180_De_rat29012019_v03.pdf"
     },
     {
-      "contentSha256": "1a85426b85124222e50a47356b7319d8f6eeb30d266da5ed4ab64f23e4a02ab2",
+      "contentSha256": "acaf6beb6548fa9ffd8987c26b48abcc4451aca9b27509ea5cbbbbd4354751bb",
       "id": "theology-1X",
       "programmeIds": [],
-      "sha256": "de9ed0051760599b54e12e7e9807a2f8dc3fb76c50dd5adc13ed2355675688bd",
-      "url": "https://studies.unifr.ch/go/1X"
+      "sha256": "dcbef1a2123ec826706b63ef9a86f3669470f638a215e318c63fa56c4168b273",
+      "url": "https://www.unifr.ch/theo/fr/formation/bachelor/theology-180/"
     },
     {
-      "contentSha256": "c1f630a1e756234fb9aa520a189676ce2aa5ce8d0c4bf8ebf1346433f7c9f517",
+      "contentSha256": "d82240946026924b3baa428f885c100a7a2f011fd2fa17b6524bcadc925ebe6f",
       "id": "theology-1Y",
       "programmeIds": [],
-      "sha256": "bcd15ea2c9003da92e281ea660cd39cbf990d062e4ffe1a506837233fac9ff7d",
-      "url": "https://studies.unifr.ch/go/1Y"
+      "sha256": "0c76dceee609033280997c89624e332f746baff4779f88be538fe9695bb6c21c",
+      "url": "https://www.unifr.ch/theo/de/studium/bachelor/theology-180/"
     },
     {
       "contentSha256": "69ed8151384e582b9b86f23e28abaff4cd9d061e1eeca0a6f24c6f071b99fa91",
       "id": "theological-studies-21",
       "programmeIds": [],
-      "sha256": "f6ffd020a59901a684b4f42ee0ee2b3325049782b0847143d6d66ec78dc9687c",
-      "url": "https://studies.unifr.ch/go/21"
+      "sha256": "4d3f74856039b8922bda4aa7ca3ddb4d70ea316c0fc8fd486642d59009f663af",
+      "url": "https://www.unifr.ch/theo/fr/formation/bachelor/theology-120/"
     },
     {
-      "contentSha256": "1c7e4c6a34e5fe5fe70589026b846e7731250f9d9ff5c8888e54c6ab38a8356e",
+      "contentSha256": "31170e598a550b2e5256ea077d2af8412d8498496edf620ca9de01d19666147b",
       "id": "theological-studies-22",
       "programmeIds": [],
-      "sha256": "c79db783ab2eefb52c770a114ab3be825a33db2055c1191f3a149ac8155043e1",
-      "url": "https://studies.unifr.ch/go/22"
+      "sha256": "65dfcd46dd1d8caef708c516cc2052a4e5c0223ce270e5b89cf57f849ff1a540",
+      "url": "https://www.unifr.ch/theo/de/studium/bachelor/theology-120/"
     },
     {
       "contentSha256": "f9a867ad781bd54441d361487564bae64e5fc42f395a203c4b7d818ef595b689",
@@ -1452,11 +1452,11 @@
       "url": "https://www.unifr.ch/ius/de/studium/vorlexam/reglemente/"
     },
     {
-      "contentSha256": "00ef284b4cde83cdfe5d5ce1a11099e097683fcff2ac810e9a26267e302639a2",
+      "contentSha256": "db62d53aec7dacd798758c36ee32874078f00a662a9e6d2ad592cb1dc0393339",
       "id": "theo-regulations",
       "programmeIds": [],
-      "sha256": "0e2b57e2a5a432e3552f3069d0e486af0da742d56760e725778433009195a45c",
-      "url": "https://www.unifr.ch/theo/de/ausbildung/studierende/reglemente.html"
+      "sha256": "bbaa661f9b0adf2c69899fcc362b1c84b56070055dfa85bc562d023f1c10cbe9",
+      "url": "https://www.unifr.ch/theo/de/fak/org/reglemente.html"
     },
     {
       "contentSha256": "a3285a9255868d38383f618664f8f7401a5fda8bf2039a07aef8975b591cf3e7",
@@ -1485,13 +1485,13 @@
       "url": "https://webapps.unifr.ch/legal/de/load/1340005"
     },
     {
-      "contentSha256": "583ddcef44818d41c77e764fa9ad6588a859fc6d037b19b5db7888751f8424d5",
+      "contentSha256": "9f9f51191978a3e618c2237ce61581accff6798c7e8cfe1077394d13b7262949",
       "id": "education-plans",
       "programmeIds": [
         "bachelor-pedpsy-educationalsciences"
       ],
-      "sha256": "9708ec6fc60d79d394650d6e36cf6a18bd3a00c4ac0732ede589ac07a1754eec",
-      "url": "https://studies.unifr.ch/go/1J"
+      "sha256": "270f551263afe76fb2b27476a8d5effd61fe5b80d6a7cf195af5dfd9f90fb9a6",
+      "url": "https://www.unifr.ch/eduform/de/studium/angebot/"
     },
     {
       "contentSha256": "199d70ee9369551bff9ee64756953f4f563fc5da4ecfa36fc090b1893244b47e",
@@ -1509,7 +1509,7 @@
         "bachelor-pedpsy-educationalsciences"
       ],
       "sha256": "3d4018ab251e7e961e5dae2cc0fd4b2b54cef1e6679746852ef8ad27b4c10fd1",
-      "url": "https://cdn.unifr.ch/eduform/plans/current/BSc_Erzw_120 (1462) 05 06 2025.pdf"
+      "url": "https://cdn.unifr.ch/eduform/plans/current/BSc_Erzw_120%20(1462)%2005%2006%202025.pdf"
     },
     {
       "contentSha256": "26e02a1703d3b79476c12465308bdf5d1632904d604202935ed3483640acfd8d",
@@ -1731,48 +1731,54 @@
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "e85651314faa3d23aa1b02a72cea6a19f1c0e9acafd2b04e770520f4e6af2c81",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133906"
+      "sha256": "bc860dc2dde0d831666c322e68f3550f1923ee2e9cf37751f1aa2dcfcff39d0c",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133906",
+      "contentSha256": "e1bace006aadf5943091a465ca774963b48c2c999a8b25ce8a451eacb51ad29e"
     },
     {
       "id": "law-iur1-ddr-00697",
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "80bcf835a809e10c0716e0bd07bf497bbd7f7d2a5570b84515bf5d0952f96ab1",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133904"
+      "sha256": "5ff299d54e65acc4dc050f1035566f2d2c2cc22a0e96ce591a3604ba5573d23c",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133904",
+      "contentSha256": "09b4379194ec2a67865b0f5948b899180ebfe9eac4712b810dc88be3ffb70a54"
     },
     {
       "id": "law-iur1-ddr-00621",
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "0c3a1b55c3bbd91d00cf327cd9f63eb582bddd0c116e28c66875b1acec1f64a4",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133907"
+      "sha256": "5ef43c5527b40e183ed76fb8946e5e5912c744c7545bd583daa7ce0d2a412397",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133907",
+      "contentSha256": "a0a277c3fb2dfcd346f5d5c21ec3c8786f76dac4acdcc3cbc14ed3c8a3cf1f96"
     },
     {
       "id": "law-iur1-ddr-00353",
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "c7747f1e00a8f9c234707d51cdcb22322e796abdb655a954b5df5f9332977d2f",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133902"
+      "sha256": "dff42992b771bd6d3689b4535793ac6398d10e228a45c37c3bf3404aedb49fbc",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133902",
+      "contentSha256": "2d5c80bb790d29c00b24f4ff12034f44d359d872b33d936237e8e00701c29019"
     },
     {
       "id": "law-iur1-ddr-00490",
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "5b94aff57c3a9b46ce31d8565484e1f0b71a604d718a5111668e65e646e956e5",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133905"
+      "sha256": "af64ac1fc43a8d2986939f804c2e754b1b6a42e19438a5e36a1071e17b9d9f39",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133905",
+      "contentSha256": "7aeca09e2812c74d0f4cf2069465912bb1790b7005665924c51e3935eeee8236"
     },
     {
       "id": "law-iur1-ddr-00358",
       "programmeIds": [
         "bachelor-ius-law"
       ],
-      "sha256": "9ef6022d2f1d4e8c6103e956482c8aa35d8f25e23dc38ee469c745595bdc3363",
-      "url": "https://www.unifr.ch/timetable/en/course.html?show=133903"
+      "sha256": "8f500c2c0fab83f4f0f04b3e0a3127989cdd5d890661976c77af8530ade117ec",
+      "url": "https://www.unifr.ch/timetable/en/course.html?show=133903",
+      "contentSha256": "7162245d13fdae018cef62458de28dcbc3712df9e843496978278f0e9688262d"
     },
     {
       "id": "msc-cs-study-plan-review",
@@ -1811,16 +1817,18 @@
       "programmeIds": [
         "master-eco-economics"
       ],
-      "sha256": "bf5dfdffc537c774924b5f35f681f35bb8adae926b6e151d567fe1d15253ec10",
-      "url": "https://www.unifr.ch/ses/en/studies/master/ma-economics.html"
+      "sha256": "0327d629c9609a75450e8c834431dc4ee44b73a28d2ff97ed3d6179fe22a4ab8",
+      "url": "https://www.unifr.ch/ses/en/studies/master/ma-economics.html",
+      "contentSha256": "e7b580053298d111e7e5c6e9e3de62164a3c1546dfe14ca558f78971263225c4"
     },
     {
       "id": "bi-major-summary-review",
       "programmeIds": [
         "bachelor-digitinf-businessinformatics"
       ],
-      "sha256": "35e8675906568d690cc3594b1ae84a8ac9cd1ed53ff049039b2fa391dbe8995c",
-      "url": "https://www.unifr.ch/inf/fr/ba-cours-infgest.html"
+      "sha256": "2da4977d986d590811f1201a22e179dacb5ed5d2c10859b949550451d2790893",
+      "url": "https://www.unifr.ch/inf/fr/ba-cours-infgest.html",
+      "contentSha256": "d030d68698320ebbd760bf3e31824f9df0e34b5d34ca60467090bea87f4638e7"
     },
     {
       "id": "chemistry-minor-2026-review",

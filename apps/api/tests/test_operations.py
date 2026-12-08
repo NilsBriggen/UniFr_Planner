@@ -80,12 +80,12 @@ def test_structured_event_reaches_runtime_stderr(capfd):
 
 def test_zurich_schedule_survives_dst_and_has_weekly_document_check():
     module = ops()
-    assert module.next_due("catalogue", datetime(2026, 3, 28, 5, tzinfo=timezone.utc)) == datetime(
-        2026, 3, 29, 3, tzinfo=timezone.utc
+    assert module.next_due("catalogue", datetime(2026, 3, 28, 12, tzinfo=timezone.utc)) == datetime(
+        2026, 3, 29, 7, tzinfo=timezone.utc
     )
-    assert module.next_due("catalogue", datetime(2026, 10, 24, 5, tzinfo=timezone.utc)) == datetime(
-        2026, 10, 25, 4, tzinfo=timezone.utc
-    )
+    assert module.next_due(
+        "catalogue", datetime(2026, 10, 24, 12, tzinfo=timezone.utc)
+    ) == datetime(2026, 10, 25, 8, tzinfo=timezone.utc)
     due = module.next_due("documents", datetime(2026, 9, 18, tzinfo=timezone.utc))
     assert due == datetime(2026, 9, 21, 2, 30, tzinfo=timezone.utc)
 
@@ -94,7 +94,7 @@ def test_due_run_is_recorded_after_boundary_and_not_repeated():
     module = ops()
     engine = create_engine("sqlite://")
     module.metadata.create_all(engine)
-    before = datetime(2026, 9, 19, 2, 59, 59, tzinfo=timezone.utc)
+    before = datetime(2026, 9, 19, 6, 59, 59, tzinfo=timezone.utc)
     module.put_state(engine, "next:catalogue", module.next_due("catalogue", before).isoformat())
     calls = []
     module.tick(
@@ -132,7 +132,7 @@ def test_failure_is_durable_redacted_and_blocks_sync_after_backup_failure(tmp_pa
     assert called == []
     engine = create_engine("sqlite://")
     module.metadata.create_all(engine)
-    now = datetime(2026, 9, 19, 2, 59, 59, tzinfo=timezone.utc)
+    now = datetime(2026, 9, 19, 6, 59, 59, tzinfo=timezone.utc)
     module.put_state(engine, "next:catalogue", module.next_due("catalogue", now).isoformat())
     module.tick(engine, now, lambda _: {}, allow_sqlite=True)
     module.tick(engine, now + timedelta(seconds=2), lambda _: fail(), allow_sqlite=True)
@@ -426,3 +426,95 @@ def test_admin_authenticated_status_exposes_history_without_config_secrets(monke
     assert response.json()["state"]["monitor"]["alerts"] == ["disk_low"]
     assert "secret-hook" not in response.text
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_release_dumps_keep_newest_three(tmp_path):
+    import os
+
+    module = backup_module()
+    releases = tmp_path / "releases"
+    for index in range(6):
+        directory = releases / f"commit{index}"
+        (directory / "daily").mkdir(parents=True)
+        (directory / "daily" / "x.dump").write_bytes(b"x")
+        os.utime(directory, (1_700_000_000 + index, 1_700_000_000 + index))
+    removed = module.prune_releases(tmp_path)
+    assert sorted(path.name for path in removed) == ["commit0", "commit1", "commit2"]
+    assert sorted(path.name for path in releases.iterdir()) == ["commit3", "commit4", "commit5"]
+    assert module.prune_releases(tmp_path / "missing") == []
+
+
+def test_documents_retry_is_bounded_and_changed_review_keeps_weekly_cadence(monkeypatch):
+    module = ops()
+    engine = create_engine("sqlite://")
+    module.metadata.create_all(engine)
+    now = datetime(2026, 9, 21, 10, tzinfo=timezone.utc)
+    outcomes = iter(["failure", "failure", "failure"])
+    for _ in range(3):
+        module.put_state(engine, "next:documents", now.isoformat())
+        module.put_state(engine, "next:catalogue", (now + timedelta(days=9)).isoformat())
+        module.tick(engine, now, lambda _: {"outcome": next(outcomes)}, allow_sqlite=True)
+    with engine.connect() as connection:
+        due = connection.scalar(
+            select(module.state.c.value).where(module.state.c.key == "next:documents")
+        )
+    assert datetime.fromisoformat(due) == module.next_due("documents", now)
+    # A change (rejected) is never retried quickly.
+    module.put_state(engine, "failures:documents", 0)
+    module.put_state(engine, "next:documents", now.isoformat())
+    module.tick(engine, now, lambda _: {"outcome": "rejected"}, allow_sqlite=True)
+    # ...nor when a change is reported alongside unavailable documents (outcome failure).
+    module.put_state(engine, "next:documents", now.isoformat())
+    changed = {"outcome": "failure", "documents": [{"status": "changed_review_required"}]}
+    module.tick(engine, now, lambda _: changed, allow_sqlite=True)
+    with engine.connect() as connection:
+        due = connection.scalar(
+            select(module.state.c.value).where(module.state.c.key == "next:documents")
+        )
+    assert datetime.fromisoformat(due) == module.next_due("documents", now)
+
+
+def test_changed_document_outranks_unavailable_one():
+    module = ops()
+    docs = [
+        {"id": "a", "url": "https://x/a", "sha256": "0"},
+        {"id": "b", "url": "https://x/b", "sha256": "0"},
+    ]
+
+    def fetch(url):
+        if url.endswith("b"):
+            raise OSError
+        return b"new"
+
+    result = module.check_documents(docs, fetch)
+    assert result["outcome"] == "rejected"
+    assert [d["status"] for d in result["documents"]] == ["changed_review_required", "failure"]
+
+
+def test_alert_hook_ntfy_gets_plain_text_title(monkeypatch):
+    module = ops()
+    seen = []
+
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append(request)
+            return Response()
+
+    monkeypatch.setattr(module, "build_opener", lambda *_: Opener())
+    payload = {"event": "job_failed", "job": "catalogue", "outcome": "rejected"}
+    assert module.send_alert("https://ntfy.example.org/topic", payload) == "delivered"
+    request = seen[0]
+    assert request.full_url == "https://ntfy.example.org/topic"
+    assert request.get_header("Title") == "UniFr Planner: job_failed"
+    assert b"job: catalogue" in request.data
+    module.send_alert("https://ntfy.example.org/topic?format=json", payload)
+    assert json.loads(seen[1].data) == payload

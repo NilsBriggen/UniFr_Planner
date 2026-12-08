@@ -35,6 +35,12 @@ state = Table(
 )
 
 
+# Regular catalogue import. 05:00 coincided with UniFr re-indexing (overlapping listing pages).
+CATALOGUE_HOUR = 9
+# Document review: transient failures retry a bounded number of times, then wait a week.
+DOCUMENT_MAX_RETRIES = 2
+
+
 def event(kind: str, **fields: Any) -> None:
     print(json.dumps({"event": kind, **fields}, separators=(",", ":")), file=sys.stderr, flush=True)
 
@@ -42,7 +48,7 @@ def event(kind: str, **fields: Any) -> None:
 def next_due(job: str, now: datetime) -> datetime:
     local = now.astimezone(ZoneInfo("Europe/Zurich"))
     candidate = local.replace(
-        hour=5 if job == "catalogue" else 4,
+        hour=CATALOGUE_HOUR if job == "catalogue" else 4,
         minute=0 if job == "catalogue" else 30,
         second=0,
         microsecond=0,
@@ -145,7 +151,16 @@ def tick(
                         connection.scalar(select(state.c.value).where(state.c.key == retry_key))
                         or 0
                     )
+                # changed_review_required (documents "rejected") needs a human, never a retry.
                 retry = outcome == "failure" or (job == "catalogue" and outcome == "rejected")
+                if job == "documents" and (
+                    int(failures) >= DOCUMENT_MAX_RETRIES
+                    or any(
+                        isinstance(item, dict) and item.get("status") == "changed_review_required"
+                        for item in details.get("documents", [])
+                    )
+                ):
+                    retry = False
                 failures = min(int(failures) + 1, 3) if retry else 0
                 put_state(engine, retry_key, failures)
                 due_at = next_due(job, finished)
@@ -203,11 +218,14 @@ def check_documents(
                     "reason": type(error).__name__,
                 }
             )
+    # A detected change outranks unavailable documents so it keeps the weekly cadence.
     outcome = (
         "failure"
-        if not results or any(r["status"] == "failure" for r in results)
+        if not results
         else "rejected"
-        if any(r["status"] != "unchanged" for r in results)
+        if any(r["status"] == "changed_review_required" for r in results)
+        else "failure"
+        if any(r["status"] == "failure" for r in results)
         else "success"
     )
     return {"outcome": outcome, "documents": results}
@@ -239,7 +257,26 @@ def assess_monitor(
     }
 
 
+def alert_text(payload: dict[str, Any]) -> tuple[str, str]:
+    """Readable title and body so ntfy-style hooks show a notification, not raw JSON."""
+    kind = str(payload.get("event", "alert"))
+    title = f"UniFr Planner: {kind}"
+    lines = [f"{key}: {value}" for key, value in payload.items() if key != "event"]
+    if isinstance(payload.get("alerts"), list):
+        lines = [
+            f"alerts: {', '.join(map(str, payload['alerts']))}",
+            *[line for line in lines if not line.startswith("alerts:")],
+        ]
+    return title, "\n".join(lines) or kind
+
+
 def send_alert(url: str, payload: dict[str, Any]) -> str:
+    """POST an alert.
+
+    ntfy-style hooks (hostname contains ``ntfy``, or ``?format=text``) get a plain-text
+    body plus ``Title`` header, e.g. ``https://ntfy.briggen.dev/<topic>``. Any other URL
+    receives the JSON payload (``?format=json`` forces that for an ntfy host).
+    """
     if not url:
         return "disabled"
     parsed = urlsplit(url)
@@ -247,12 +284,34 @@ def send_alert(url: str, payload: dict[str, Any]) -> str:
         parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
     ):
         raise ValueError("Alert hook requires HTTPS or local loopback")
-    request = Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
+    flags = parsed.query.split("&") if parsed.query else []
+    plain = "format=text" in flags or (
+        "ntfy" in (parsed.hostname or "") and "format=json" not in flags
     )
+    if "format=text" in flags or "format=json" in flags:
+        url = parsed._replace(
+            query="&".join(q for q in flags if q not in ("format=text", "format=json"))
+        ).geturl()
+    if plain:
+        title, body = alert_text(payload)
+        request = Request(
+            url,
+            data=body.encode(),
+            headers={
+                "Content-Type": "text/plain; charset=utf-8",
+                "Title": title,
+                "Priority": "high",
+                "Tags": "warning",
+            },
+            method="POST",
+        )
+    else:
+        request = Request(
+            url,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
     try:
         with build_opener(NoRedirect()).open(request, timeout=10) as response:
             return "delivered" if 200 <= response.status < 300 else "failed"

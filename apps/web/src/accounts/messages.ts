@@ -5,6 +5,8 @@ const en = {
   unreadable:
     "Some saved plans could not be opened. Other plans remain available. Download the original recovery data before repairing an affected plan; it will not be imported automatically.",
   recoverData: "Download recovery data",
+  unsynced:
+    "Unsynced changes: this plan changed since its last sync. Press Sync current plan to update the account copy.",
   title: "Optional account",
   intro:
     "Plan without an account, or keep private copies across devices. No email is needed. Use a separate password, never your MyUnifr password.",
@@ -55,6 +57,8 @@ export const accountMessages: Record<Language, Copy> = {
     unreadable:
       "Einige gespeicherte Pläne konnten nicht geöffnet werden. Andere Pläne bleiben verfügbar. Lade vor einer Reparatur die ursprünglichen Wiederherstellungsdaten herunter; sie werden nicht automatisch importiert.",
     recoverData: "Wiederherstellungsdaten herunterladen",
+    unsynced:
+      "Nicht synchronisierte Änderungen: Dieser Plan wurde seit der letzten Synchronisierung geändert. Wähle Aktuellen Plan synchronisieren, um die Kontokopie zu aktualisieren.",
     title: "Optionales Konto",
     intro:
       "Plane ohne Konto oder speichere private Kopien auf mehreren Geräten. Keine E-Mail nötig. Verwende ein eigenes Passwort, niemals dein MyUnifr-Passwort.",
@@ -102,6 +106,8 @@ export const accountMessages: Record<Language, Copy> = {
     unreadable:
       "Certains plans enregistrés n’ont pas pu être ouverts. Les autres restent accessibles. Téléchargez les données originales de récupération avant toute réparation ; elles ne seront pas importées automatiquement.",
     recoverData: "Télécharger les données de récupération",
+    unsynced:
+      "Modifications non synchronisées : ce plan a changé depuis la dernière synchronisation. Choisissez Synchroniser le plan actuel pour mettre à jour la copie du compte.",
     title: "Compte facultatif",
     intro:
       "Planifiez sans compte ou conservez des copies privées sur plusieurs appareils. Aucun e-mail requis. Utilisez un mot de passe distinct, jamais celui de MyUnifr.",

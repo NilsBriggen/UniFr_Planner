@@ -20,6 +20,8 @@ import {
   type Selection,
 } from "./domain";
 import { usePlans } from "./context";
+import { useAccount } from "../accounts/AccountProvider";
+import { assistantMessages } from "../assistant/messages";
 import { plannerMessages, type PlannerMessages } from "./messages";
 import "./planner.css";
 import ManualCompletion from "./ManualCompletion";
@@ -289,7 +291,7 @@ function CourseCard({
   );
 }
 export function PlanBoard({ language }: { language: Language }) {
-  const { plan, plans, ready, busy, save, select } = usePlans();
+  const { plan, plans, ready, busy, select, commit } = usePlans();
   const t = plannerMessages[language];
   const [error, setError] = useState(false);
   const board = useRef<HTMLDivElement>(null);
@@ -316,9 +318,11 @@ export function PlanBoard({ language }: { language: Language }) {
     };
   }, []);
   const scenario = plan ? activeScenario(plan) : undefined;
+  const { signedIn } = useAccount();
+  // Ordinary edits are undoable revisions (see the app-wide Undo notice).
   const change = (next: Plan) => {
     setError(false);
-    void save(next).then((ok) => setError(!ok));
+    void commit(next, "edit:plan").then((ok) => setError(!ok));
   };
   return (
     <section className="page planner-page degree-page">
@@ -345,6 +349,11 @@ export function PlanBoard({ language }: { language: Language }) {
             <Link className="text-link" to="/setup">
               {t.newPlan}
             </Link>
+            {signedIn && (
+              <Link className="text-link" to="/assistant">
+                {assistantMessages[language].open}
+              </Link>
+            )}
             <Link
               className="button primary"
               to={`/catalogue?term=${planningSemester(plan)}`}

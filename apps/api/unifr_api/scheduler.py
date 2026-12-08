@@ -1,4 +1,4 @@
-"""Production coordinator: backup before 05:00 import, weekly documents, minute monitoring."""
+"""Production coordinator: backup before 09:00 import, weekly documents, minute monitoring."""
 
 import argparse
 from datetime import datetime, timedelta, timezone

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -84,7 +84,13 @@ it("offers optional accounts without replacing local plans; hides recovery after
     screen.queryByText("one-time-recovery-code-keep-this-safe"),
   ).not.toBeInTheDocument();
   expect(JSON.stringify(sessionStorage)).not.toContain("one-time-recovery");
-  expect(screen.getByText("alice", { exact: true })).toBeVisible();
+  expect(
+    within(screen.getByRole("main")).getByText("alice", { exact: true }),
+  ).toBeVisible();
+  // The header shows the signed-in account instead of the guest label.
+  expect(
+    within(screen.getByRole("banner")).getByRole("link", { name: "alice" }),
+  ).toBeVisible();
 });
 
 it.each([
@@ -165,7 +171,9 @@ it("revalidates shared-cookie identity and aborts stale actions before showing t
   identity = { username: "bob", accountId: "account-b" };
   await user.click(screen.getByRole("button", { name: "Sync current plan" }));
   expect(mutations).toEqual([]);
-  expect(await screen.findByText("bob", { exact: true })).toBeVisible();
+  expect(
+    await within(screen.getByRole("main")).findByText("bob", { exact: true }),
+  ).toBeVisible();
   expect(
     screen.queryByRole("heading", { name: "alice cloud" }),
   ).not.toBeInTheDocument();
@@ -227,4 +235,89 @@ it("shows valid plans and a recovery download when one saved server plan is unre
       screen.getByRole("button", { name: "Copy to this device" }),
     ).toBeEnabled(),
   );
+});
+
+it("imports only unlinked local plans on sign-in and shows AI key settings", async () => {
+  const linked = createPlan({
+    id: "linked",
+    scenarioId: "s",
+    name: "Already synced",
+    programme: "CS",
+    startTerm: "AS-2026",
+    semesterCount: 6,
+    targetEcts: 180,
+  });
+  const fresh = { ...linked, id: "fresh", name: "New on this device" };
+  const store = new PlanStore(indexedDB);
+  await store.save(linked, null);
+  await store.save(fresh, null);
+  await store.setPreference("sync.account-a", {
+    linked: { id: "cloud-1", revision: 1, synced: JSON.stringify(linked) },
+  });
+  const imported: unknown[] = [];
+  let signedIn = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/login")) signedIn = true;
+      if (path.endsWith("/import"))
+        imported.push(
+          ...((await request.json()) as { plans: unknown[] }).plans,
+        );
+      const body = path.endsWith("/ai/settings")
+        ? {
+            available: true,
+            configured: true,
+            provider: "anthropic",
+            model: "claude-sonnet-5-5",
+            base_url: null,
+            key_last4: "1234",
+          }
+        : path.endsWith("/login") || path.endsWith("/session")
+          ? { username: "alice", accountId: "account-a" }
+          : path.endsWith("/import")
+            ? {
+                plans: [
+                  {
+                    id: "cloud-2",
+                    revision: 1,
+                    snapshot: { ...fresh, id: "cloud-2" },
+                    conflictOf: null,
+                  },
+                ],
+              }
+            : { plans: [] };
+      return new Response(JSON.stringify(body), {
+        status: path.endsWith("/session") && !signedIn ? 401 : 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }),
+  );
+  render(
+    <MemoryRouter initialEntries={["/settings"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  const user = userEvent.setup();
+  await screen.findByRole("heading", { name: "Optional account" });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled(),
+  );
+  await user.type(screen.getByLabelText("Username"), "alice");
+  await user.type(screen.getByLabelText("Password"), "long unique passphrase");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  expect(
+    await screen.findByRole("heading", { name: "AI assistant" }),
+  ).toBeVisible();
+  expect(screen.getByText(/Key ending ••1234/)).toBeVisible();
+  expect(screen.getByText(/sent to the provider you choose/)).toBeVisible();
+  await waitFor(() => expect(imported).toHaveLength(1));
+  expect(imported[0]).toMatchObject({ id: "fresh" });
+  const links =
+    await store.preference<Record<string, { id: string }>>("sync.account-a");
+  expect(links).toMatchObject({
+    linked: { id: "cloud-1" },
+    fresh: { id: "cloud-2" },
+  });
 });

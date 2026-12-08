@@ -1,0 +1,55 @@
+.assistant-page {
+  max-width: 64rem;
+}
+.assistant-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  margin-block: 1.5rem;
+}
+.assistant-form label {
+  display: grid;
+  gap: 0.4rem;
+}
+.assistant-form select,
+.assistant-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem;
+  font: inherit;
+}
+.assistant-summary {
+  white-space: pre-line;
+}
+.assistant-model {
+  font-size: 0.9rem;
+}
+.assistant-operations {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.assistant-operations li {
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+.assistant-operations label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+}
+.assistant-operations input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.assistant-issue {
+  font-weight: 600;
+}
+.assistant-result > .button.primary,
+.assistant-result > button {
+  margin-block: 1rem;
+}

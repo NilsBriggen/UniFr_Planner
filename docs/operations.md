@@ -106,14 +106,17 @@ its credentials available for disaster recovery; database archives omit role def
 
 The scheduler uses `Europe/Zurich` wall time, including daylight-saving changes:
 
-- Catalogue import: immediately on a fresh installation, then every day at 05:00. A verified `pg_dump` is completed first. If the backup
+- Catalogue import: immediately on a fresh installation, then every day at 09:00 (moved from 05:00: UniFr serves overlapping listing pages while re-indexing early morning). A verified `pg_dump` is completed first. If the backup
   fails, the importer is not called and the job is recorded as `failure`.
 - Failed/rejected catalogue runs automatically retry after 15 minutes, then one hour, then
   every four hours, without delaying the next regular daily run. Successful runs reset this
   durable backoff. Retry times are calculated from completion, including long-running imports.
-  Transient document-check failures retry too; a detected document change retains the weekly
-  review cadence and is never silently accepted.
-- Source-document review: every Monday at 04:30. `UNIFR_SOURCE_DOCUMENTS` is a JSON list of
+  Transient document-check failures (unavailable sources) retry at most twice (15 and 60 minutes),
+  then wait for the next Monday; a detected document change (`changed_review_required`) never
+  fast-retries, keeps the weekly cadence and is never silently accepted. Within one import, an
+  unstable listing (duplicate/missing IDs) is re-crawled after 2, 10 and 30 minutes and an empty or
+  unparseable detail page is re-fetched after 5 and 30 seconds before the import is rejected.
+- Source-document review: every Monday at 04:30. Production baselines live in `data/programmes/recipe-source-monitor.json`; an env entry with the same id must match it exactly or the job fails with "Conflicting source baselines". `UNIFR_SOURCE_DOCUMENTS` is a JSON list of
   `{"id":"...","url":"https://...","sha256":"..."}` objects. A digest change records
   `changed_review_required` and a `rejected` job; it never re-baselines or rewrites requirements.
   The production CS PDF monitoring baseline is versioned in
@@ -146,6 +149,8 @@ docker compose --env-file /etc/unifr-planner.env -f compose.production.yaml \
 The exit status is zero only for `success`; `rejected` and `failure` remain visible in history.
 
 ## Backups and recovery
+
+Pre-deploy dumps under `backups/releases/` are pruned after each backup, keeping the newest three.
 
 Backups are PostgreSQL custom archives created atomically in the `backups` volume. Each archive has
 a SHA-256 sidecar and is fully decompressed by `pg_restore` before publication. Rotation occurs only
@@ -214,7 +219,7 @@ contain route templates rather than raw URLs and never authorization, cookie, re
 password, query-string, or operator-token values. Uvicorn access logs are disabled. Caddy and
 container lifecycle logs are separate infrastructure records.
 
-Set `UNIFR_ALERT_HOOK` only to an operator-controlled HTTPS endpoint. Redirects are refused; HTTP is
+Alert payloads are POSTed as plain text with a `Title` header when the hook host contains `ntfy` (for example `https://ntfy.briggen.dev/<topic>`) or the URL has `?format=text`; otherwise as JSON (`?format=json` forces JSON). Set `UNIFR_ALERT_HOOK` only to an operator-controlled HTTPS endpoint. Redirects are refused; HTTP is
 accepted only for loopback positive controls. A delivery failure is recorded and retried while the
 condition remains actionable. With no hook, alerts remain visible as `disabled` in the protected
 status rather than silently disappearing. Test a new recipient with synthetic payloads before using

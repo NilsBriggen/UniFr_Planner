@@ -30,6 +30,9 @@ import { catalogueLinkFor } from "./discovery/catalogueContext";
 const Accounts = lazy(() => import("./accounts/Accounts"));
 const Operations = lazy(() => import("./Operations"));
 import { SharingProvider } from "./sharing/context";
+import { AccountProvider, useAccount } from "./accounts/AccountProvider";
+import UndoNotice from "./planner/UndoNotice";
+const Assistant = lazy(() => import("./assistant/Assistant"));
 const SharedPlanPage = lazy(() => import("./sharing/SharedPlanPage"));
 const SemesterCalendar = lazy(() => import("./planner/SemesterCalendar"));
 
@@ -171,6 +174,7 @@ function PageTitle({ language }: { language: Language }) {
 }
 function AppShell() {
   const plans = usePlans();
+  const account = useAccount();
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const value = localStorage.getItem("unifr.language");
@@ -195,7 +199,7 @@ function AppShell() {
     : location.pathname.startsWith("/catalogue")
       ? "catalogue"
       : location.pathname.startsWith("/plan") ||
-          ["/requirements", "/setup"].includes(location.pathname)
+          ["/requirements", "/setup", "/assistant"].includes(location.pathname)
         ? "plan"
         : undefined;
   const previousPath = useRef(location.pathname);
@@ -279,7 +283,17 @@ function AppShell() {
               {t.newPlan}
             </Link>
           )}
-          <span className="guest-status">{t.guest}</span>
+          {account.identity ? (
+            <Link
+              className="guest-status account-status"
+              to="/settings"
+              title={account.identity.username}
+            >
+              {account.identity.username}
+            </Link>
+          ) : (
+            <span className="guest-status">{t.guest}</span>
+          )}
           <Link
             className="button header-settings"
             to="/settings"
@@ -360,6 +374,9 @@ function AppShell() {
         <div className="canvas">
           <main id="main" tabIndex={-1}>
             <PlanConflictNotice language={language} />
+            {location.pathname !== "/suggestions" && (
+              <UndoNotice language={language} />
+            )}
             {!location.pathname.startsWith("/shared/") && (
               <SourceChanges language={language} />
             )}
@@ -440,6 +457,10 @@ function AppShell() {
                     element={<Suggestions language={language} />}
                   />
                   <Route
+                    path="/assistant"
+                    element={<Assistant language={language} />}
+                  />
+                  <Route
                     path="/settings"
                     element={<Accounts language={language} />}
                   />
@@ -470,9 +491,11 @@ function AppShell() {
 export default function App() {
   return (
     <PlanProvider>
-      <SharingProvider>
-        <AppShell />
-      </SharingProvider>
+      <AccountProvider>
+        <SharingProvider>
+          <AppShell />
+        </SharingProvider>
+      </AccountProvider>
     </PlanProvider>
   );
 }

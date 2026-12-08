@@ -178,3 +178,35 @@ it("becomes ready after StrictMode remounts its initial effect", async () => {
   );
   await waitFor(() => expect(current.ready && !current.busy).toBe(true));
 });
+it("commits an ordinary edit as one undoable revision and undoes it", async () => {
+  const store = await setup();
+  const edited = { ...current.plan!, name: "Renamed by commit" };
+  await act(async () => {
+    expect(await current.commit(edited, "edit:plan")).toBe(true);
+  });
+  await waitFor(() => expect(current.busy).toBe(false));
+  expect(current.plan).toEqual(edited);
+  expect(current.revision).toMatchObject({
+    suggestionId: "edit:plan",
+    before: original(),
+    after: edited,
+  });
+  expect((await store.load()).revisions?.[0].suggestionId).toBe("edit:plan");
+  await act(async () => {
+    expect(await current.undo()).toBe(true);
+  });
+  await waitFor(() => expect(current.busy).toBe(false));
+  expect(current.plan).toEqual(original());
+  expect(current.revision).toBeUndefined();
+  expect((await store.load()).plans).toEqual([original()]);
+});
+it("refuses a commit whose baseline changed in another tab", async () => {
+  const store = await setup();
+  const commit = current.commit;
+  await store.save({ ...original(), name: "Other tab" }, original());
+  await act(async () => {
+    expect(await commit({ ...original(), name: "Mine" }, "ai:x")).toBe(false);
+  });
+  await waitFor(() => expect(current.busy).toBe(false));
+  expect(current.conflict).toMatchObject({ name: "Mine" });
+});

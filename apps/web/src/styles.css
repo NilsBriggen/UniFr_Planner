@@ -822,3 +822,13 @@ input {
     display: block;
   }
 }
+.undo-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0 1rem;
+}
+.header .account-status {
+  font-weight: 600;
+}
