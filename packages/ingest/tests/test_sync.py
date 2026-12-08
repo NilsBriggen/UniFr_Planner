@@ -10,6 +10,11 @@ from unifr_ingest.models import CatalogueSnapshot
 from unifr_ingest.parsers import parse_detail, parse_listing
 
 
+@pytest.fixture(autouse=True)
+def no_retry_sleep(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+
 def sync_module():
     assert importlib.util.find_spec("unifr_ingest.sync"), "Snapshot sync is not implemented"
     return importlib.import_module("unifr_ingest.sync")
@@ -174,8 +179,8 @@ def test_duplicate_course_codes_are_checked_per_term():
 
 def test_daily_schedule_tracks_zurich_dst():
     m = sync_module()
-    due = m.next_sync(datetime(2026, 10, 24, 6, tzinfo=timezone.utc))
-    assert due.isoformat() == "2026-10-25T05:00:00+01:00"
+    due = m.next_sync(datetime(2026, 10, 24, 12, tzinfo=timezone.utc))
+    assert due.isoformat() == "2026-10-25T09:00:00+01:00"
 
 
 def test_live_changed_count_has_distinct_rejected_outcome():
@@ -266,3 +271,48 @@ def test_stale_count_does_not_allow_short_or_changing_pages():
         report = sync_module().sync(source, repo, now=NOW)
         assert not report.published, damage
         assert repo.current() is None
+
+
+def test_transient_duplicate_listing_is_recrawled_before_details():
+    m = sync_module()
+    repo = MemoryRepository(snapshot())
+    good = {1: one_page().model_copy(update={"reported_count": 2, "page_size": 1})}
+    good[2] = good[1].model_copy(
+        update={
+            "number": 2,
+            "entries": (good[1].entries[0].model_copy(update={"source_id": "another"}),),
+        }
+    )
+    duplicated = {1: good[1], 2: good[1].model_copy(update={"number": 2})}
+
+    class Flaky(Source):
+        crawls = 0
+
+        def listing(self, number):
+            if number == 1:
+                self.crawls += 1
+            self.pages = duplicated if self.crawls == 1 else good
+            return super().listing(number)
+
+    sleeps = []
+    source = Flaky(repo)
+    m.sync(source, repo, now=NOW, sleep=sleeps.append)
+    assert sleeps == [m.LISTING_RETRY_DELAYS[0]]
+    assert source.crawls >= 2
+    assert ("detail", "another") in source.calls
+
+
+def test_empty_detail_is_refetched_with_backoff_instead_of_zeroing_details():
+    m = sync_module()
+    repo = MemoryRepository(snapshot())
+
+    class Flaky(Source):
+        def detail(self, entry, *, previous=None):
+            super().detail(entry)
+            return "" if len([c for c in self.calls if c[0] == "detail"]) < 3 else self.html
+
+    sleeps = []
+    source = Flaky(repo)
+    report = m.sync(source, repo, now=NOW, sleep=sleeps.append)
+    assert report.published
+    assert sleeps == list(m.DETAIL_RETRY_DELAYS)

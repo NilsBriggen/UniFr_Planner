@@ -117,7 +117,33 @@ def backup(
             for old in sorted((root / kind).glob("*.dump"), reverse=True)[keep:]:
                 old.unlink()
                 old.with_suffix(".sha256").unlink(missing_ok=True)
+        prune_releases(root)
     return destination
+
+
+def prune_releases(root: Path, keep: int = 3) -> list[Path]:
+    """Keep only the newest pre-deploy dumps under ``releases/`` (3.5 GB had accumulated).
+
+    Each release is a directory named by its commit (holding its own dumps); stray files
+    are tolerated. Only direct children of ``releases/`` are touched.
+    """
+    directory = root / "releases"
+    if not directory.is_dir():
+        return []
+    entries = sorted(
+        (e for e in directory.iterdir() if not e.is_symlink() and e.suffix != ".sha256"),
+        key=lambda e: (e.stat().st_mtime, e.name),
+        reverse=True,
+    )
+    removed = []
+    for old in entries[keep:]:
+        if old.is_dir():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
+            old.with_suffix(".sha256").unlink(missing_ok=True)
+        removed.append(old)
+    return removed
 
 
 def assert_empty(engine: Engine) -> None:

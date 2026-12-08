@@ -15,3 +15,6 @@ class Settings(BaseSettings):
     alert_hook: str = ""
     database_limit_bytes: int = 10_737_418_240
     disk_minimum_bytes: int = 1_073_741_824
+    # 64 hex chars (32 bytes) master key for per-account AI provider credentials.
+    # Empty or malformed disables the AI assistant (HTTP 503 "ai_unavailable").
+    ai_encryption_key: str = ""

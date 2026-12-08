@@ -160,7 +160,7 @@ function PriorStudy({ plan, language }: { plan: Plan; language: Language }) {
   );
 }
 function Catchup({ plan, language }: { plan: Plan; language: Language }) {
-  const { busy, save } = usePlans();
+  const { busy, save, commit } = usePlans();
   const t = catchupMessages[language],
     p = plannerMessages[language];
   const [params, setParams] = useSearchParams();
@@ -666,13 +666,14 @@ function Catchup({ plan, language }: { plan: Plan; language: Language }) {
                           disabled={busy || record.pinned}
                           onClick={async () => {
                             if (
-                              !(await save(
+                              !(await commit(
                                 updateScenario(plan, (s) => ({
                                   ...s,
                                   courses: s.courses.filter(
                                     (item) => item.id !== record.id,
                                   ),
                                 })),
+                                "edit:completed",
                               ))
                             )
                               setError(true);

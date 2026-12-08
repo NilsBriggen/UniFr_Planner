@@ -56,7 +56,7 @@ function AddToSemester({
   preferredTerm,
   plan,
 }: Props & { plan: Plan }) {
-  const { busy, save } = usePlans();
+  const { busy, save, commit } = usePlans();
   const t = plannerMessages[language];
   const [semester, setSemester] = useState(
     preferredTerm && plan.semesters.includes(preferredTerm)
@@ -155,8 +155,9 @@ function AddToSemester({
             setError(false);
             try {
               setError(
-                !(await save(
+                !(await commit(
                   allocateCourse(plan, existing.id, null, "unscheduled"),
+                  "edit:remove",
                 )),
               );
             } catch {

@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     Column,
+    LargeBinary,
     ForeignKey,
     Integer,
     JSON,
@@ -83,6 +84,32 @@ plans = Table(
 )
 limits = Table(
     "account_rate_limit",
+    metadata,
+    Column("key", String(64), primary_key=True),
+    Column("window", Integer, nullable=False),
+    Column("attempts", Integer, nullable=False),
+)
+
+# Per-account AI provider credentials; the key is AES-256-GCM ciphertext bound to user_id.
+ai_settings = Table(
+    "account_ai_settings",
+    metadata,
+    Column(
+        "user_id",
+        String(64),
+        ForeignKey("account_user.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("provider", String(32), nullable=False),
+    Column("base_url", String(500)),
+    Column("model", String(100), nullable=False),
+    Column("key_ciphertext", LargeBinary, nullable=False),
+    Column("key_nonce", LargeBinary, nullable=False),
+    Column("key_last4", String(4), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+ai_limits = Table(
+    "account_ai_rate_limit",
     metadata,
     Column("key", String(64), primary_key=True),
     Column("window", Integer, nullable=False),
@@ -349,5 +376,6 @@ class AccountRepository:
             if not verify_password(owner.password_hash, password):
                 raise AccountError(401, "Authentication failed")
             conn.execute(delete(plans).where(plans.c.user_id == owner.id))
+            conn.execute(delete(ai_settings).where(ai_settings.c.user_id == owner.id))
             conn.execute(delete(sessions).where(sessions.c.user_id == owner.id))
             conn.execute(delete(users).where(users.c.id == owner.id))

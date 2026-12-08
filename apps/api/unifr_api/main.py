@@ -11,6 +11,7 @@ from unifr_api.account_security import AccountError
 from unifr_api.config import Settings
 from unifr_api.admin_routes import router as admin_router
 from unifr_api.sharing import router as sharing_router
+from unifr_api.ai_routes import router as ai_router
 from unifr_api.operations import event
 from uuid import uuid4
 import time
@@ -51,11 +52,13 @@ class AccountBoundary:
                     scope, receive, private_send
                 )
                 return
-        maximum = (
-            6_000_000
-            if scope["path"].startswith("/api/v1/shares")
-            else (20_000_000 if "/plans" in scope["path"] else 4096)
-        )
+        path = scope["path"]
+        if path.startswith("/api/v1/shares") or path.startswith("/api/v1/account/ai/"):
+            maximum = 6_000_000
+        elif "/plans" in path:
+            maximum = 20_000_000
+        else:
+            maximum = 4096
         body = bytearray()
         while True:
             part = await receive()
@@ -83,6 +86,7 @@ class AccountBoundary:
 
 app = FastAPI(title="UniFr Planner API", version="0.1.0")
 app.include_router(catalogue_router)
+app.include_router(ai_router)
 app.include_router(account_router)
 app.include_router(admin_router)
 app.include_router(sharing_router)

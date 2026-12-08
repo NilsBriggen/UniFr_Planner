@@ -27,6 +27,8 @@ type PlansContext = {
   select: (id: string) => Promise<void>;
   revision?: Revision;
   apply: (suggestion: Suggestion) => Promise<boolean>;
+  /** Save `after` as one undoable revision labelled e.g. "ai:<id>" or "edit:<kind>". */
+  commit: (after: Plan, label: string) => Promise<boolean>;
   undo: () => Promise<boolean>;
 };
 const Context = createContext<PlansContext>({
@@ -47,6 +49,7 @@ const Context = createContext<PlansContext>({
   save: async () => false,
   select: async () => {},
   apply: async () => false,
+  commit: async () => false,
   undo: async () => false,
 });
 export function PlanProvider({ children }: { children: ReactNode }) {
@@ -220,36 +223,45 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       release();
     }
   }
-  async function revise(suggestion?: Suggestion) {
-    const plan = state.plans.find((p) => p.id === state.activeId);
+  /** One atomic, undoable revision: the store checks the baseline, writes the
+   * plan and records `{before, after, label}` in a single transaction. */
+  async function revise(
+    build: ((plan: Plan) => Revision | undefined) | null,
+    targetId: string | null = state.activeId,
+  ) {
+    const plan = state.plans.find((p) => p.id === targetId);
     if (!ready || locked.current || !store.current || !plan || conflict)
       return false;
+    let revision: Revision | undefined;
+    try {
+      revision = build
+        ? build(plan)
+        : revisions.find((r) => r.after.id === plan.id);
+    } catch {
+      return false;
+    }
+    if (!revision) return false;
+    const undoing = !build;
     locked.current = true;
     setBusy(true);
-    let attempted: Plan | undefined;
+    const next = undoing ? revision.before : revision.after;
     try {
-      const revision = suggestion
-        ? applySuggestion(plan, suggestion)
-        : revisions.find((r) => r.after.id === plan.id);
-      if (!revision) return false;
-      attempted = suggestion ? revision.after : revision.before;
-      if (suggestion) await store.current.saveRevision(revision);
-      else await store.current.undoRevision(revision);
-      const next = suggestion ? revision.after : revision.before;
+      if (undoing) await store.current.undoRevision(revision);
+      else await store.current.saveRevision(revision);
       setState((old) => ({
         plans: old.plans.map((p) => (p.id === next.id ? next : p)),
         activeId: next.id,
       }));
       setRevisions((old) => [
         ...old.filter((r) => r.after.id !== next.id),
-        ...(suggestion ? [revision] : []),
+        ...(undoing ? [] : [revision]),
       ]);
       setError(false);
       notify();
       return true;
     } catch (error) {
-      if (error instanceof PlanConflictError && attempted) {
-        setConflict(attempted);
+      if (error instanceof PlanConflictError) {
+        setConflict(next);
         setError(false);
         pendingRefresh.current = true;
       } else setError(true);
@@ -258,6 +270,18 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       release();
     }
   }
+  const commit = (after: Plan, label: string) =>
+    revise(
+      (plan) =>
+        JSON.stringify(plan) === JSON.stringify(after)
+          ? undefined
+          : {
+              before: JSON.parse(JSON.stringify(plan)),
+              after,
+              suggestionId: label,
+            },
+      after.id,
+    );
   return (
     <Context.Provider
       value={{
@@ -274,8 +298,10 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         save,
         select,
         revision: revisions.find((r) => r.after.id === state.activeId),
-        apply: (suggestion) => revise(suggestion),
-        undo: () => revise(),
+        apply: (suggestion) =>
+          revise((plan) => applySuggestion(plan, suggestion)),
+        commit,
+        undo: () => revise(null),
       }}
     >
       {children}

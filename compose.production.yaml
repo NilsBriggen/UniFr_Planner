@@ -18,6 +18,7 @@ x-api: &api
     UNIFR_ALERT_HOOK: ${UNIFR_ALERT_HOOK:-}
     UNIFR_DATABASE_LIMIT_BYTES: ${UNIFR_DATABASE_LIMIT_BYTES:-10737418240}
     UNIFR_DISK_MINIMUM_BYTES: ${UNIFR_DISK_MINIMUM_BYTES:-1073741824}
+    UNIFR_AI_ENCRYPTION_KEY: ${UNIFR_AI_ENCRYPTION_KEY:-}
   logging: &logging
     driver: json-file
     options: { max-size: "10m", max-file: "3" }

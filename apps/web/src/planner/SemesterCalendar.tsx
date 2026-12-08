@@ -18,6 +18,8 @@ import {
   type Unavailable,
 } from "./domain";
 import { usePlans } from "./context";
+import { useAccount } from "../accounts/AccountProvider";
+import { assistantMessages } from "../assistant/messages";
 import {
   calendarFor,
   canonicalTerm,
@@ -146,7 +148,8 @@ export default function SemesterCalendar({ language }: { language: Language }) {
   ) : null;
 }
 function Calendar({ language }: { language: Language }) {
-  const { plan, busy, save, published } = usePlans();
+  const { plan, busy, save, commit, published } = usePlans();
+  const { signedIn } = useAccount();
   const navigate = useNavigate();
   const {
     term: parameter = plan ? planningSemester(plan) : currentSemester(),
@@ -321,6 +324,11 @@ function Calendar({ language }: { language: Language }) {
           <SaveStatus language={language} />
         </div>
         <div className="workspace-actions no-print">
+          {signedIn && (
+            <Link className="text-link" to={`/assistant?semester=${term}`}>
+              {assistantMessages[language].open}
+            </Link>
+          )}
           <Button
             className="text-link"
             onClick={() => {
@@ -771,12 +779,13 @@ function Calendar({ language }: { language: Language }) {
               const [period] = periods,
                 series = periods.length > 1;
               const remove = (ids: Set<string>) =>
-                change(
+                void commit(
                   updateScenario(plan, (s) => ({
                     ...s,
                     unavailable: s.unavailable.filter((b) => !ids.has(b.id)),
                   })),
-                );
+                  "edit:busy",
+                ).then((ok) => setError(!ok));
               const starts = periods.map((p) => localDate(p.start));
               // Names repeat the visible row, so same-label rows stay distinct.
               const row = `${period.label} · ${

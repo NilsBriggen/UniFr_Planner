@@ -3,17 +3,28 @@
 from collections import Counter
 from datetime import datetime, time, timedelta, timezone
 import json
+import time as _time
+from collections.abc import Callable
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from .models import CatalogueSnapshot, ListingPage, Offering, SyncReport
+from .models import CatalogueSnapshot, ListingEntry, ListingPage, Offering, SyncReport
 from .parsers import PARSER_REVISION, digest, parse_detail
 from .ports import CatalogueRepository, CatalogueSource
 
 
+class UnstableListing(ValueError):
+    """Listing pages overlapped or were short, typically while the source re-indexes."""
+
+
+# Waits before re-crawling an unstable listing / re-fetching an unparseable detail.
+LISTING_RETRY_DELAYS = (120.0, 600.0, 1800.0)
+DETAIL_RETRY_DELAYS = (5.0, 30.0)
+
+
 def next_sync(now: datetime) -> datetime:
     local = now.astimezone(ZoneInfo("Europe/Zurich"))
-    due = datetime.combine(local.date(), time(5), local.tzinfo)
+    due = datetime.combine(local.date(), time(9), local.tzinfo)
     return due if local < due else due + timedelta(days=1)
 
 
@@ -98,32 +109,63 @@ def sync(
     *,
     now: datetime | None = None,
     detail_ttl: timedelta = timedelta(hours=24),
+    sleep: Callable[[float], None] | None = None,
+    listing_retry_delays: tuple[float, ...] = LISTING_RETRY_DELAYS,
+    detail_retry_delays: tuple[float, ...] = DETAIL_RETRY_DELAYS,
 ) -> SyncReport:
     checked_at = now or datetime.now(timezone.utc)
     with repository.lock():
         previous = repository.current()
         old = {off.source_id: off for off in previous.offerings} if previous else {}
+        pause = sleep or _time.sleep
         pages: list[ListingPage] = []
         offerings: list[Offering] = []
         failures: list[str] = []
         verified_listing_hash = None
-        count = 0
-        try:
-            first = source.listing(1)
-            pages.append(first)
-            count = first.reported_count
+        reported = [0]
+
+        def fetch_detail(entry: ListingEntry, cached: Offering | None) -> Offering:
+            # An empty or unparseable detail is usually transient; never keep a bad one.
+            for delay in (*detail_retry_delays, None):
+                try:
+                    raw = source.detail(entry, previous=cached) if cached else source.detail(entry)
+                    return parse_detail(raw, entry)
+                except (ValueError, OSError):
+                    if delay is None:
+                        raise
+                    pause(delay)
+            raise AssertionError("Unreachable retry state")
+
+        def crawl_listing() -> int:
+            found = pages
+            found.clear()
+            found.append(source.listing(1))
+            total = found[0].reported_count
+            reported[0] = total
             number = 2
-            while (number - 1) * first.page_size < count:
+            while (number - 1) * found[0].page_size < total:
                 page = source.listing(number)
-                pages.append(page)
-                count = max(count, page.reported_count)
-                if page.page_size != first.page_size:
+                found.append(page)
+                total = max(total, page.reported_count)
+                reported[0] = total
+                if page.page_size != found[0].page_size:
                     raise ValueError("Pagination changed during crawl: page size")
                 number += 1
+            ids = [entry.source_id for page in found for entry in page.entries]
+            if len(ids) != total or len(set(ids)) != len(ids):
+                raise UnstableListing("Incomplete listing or duplicate source IDs")
+            return total
+
+        try:
+            for attempt in range(len(listing_retry_delays) + 1):
+                try:
+                    crawl_listing()
+                    break
+                except UnstableListing:
+                    if attempt == len(listing_retry_delays):
+                        raise
+                    pause(listing_retry_delays[attempt])
             entries = [entry for page in pages for entry in page.entries]
-            ids = [entry.source_id for entry in entries]
-            if len(ids) != count or len(set(ids)) != len(ids):
-                raise ValueError("Incomplete listing or duplicate source IDs")
             for entry in entries:
                 cached = old.get(entry.source_id)
                 fresh = (
@@ -134,17 +176,14 @@ def sync(
                 )
                 if fresh and cached and cached.parser_revision == PARSER_REVISION:
                     offerings.append(cached)
-                else:
-                    if fresh and cached:
-                        raw = source.detail(entry, previous=cached)
-                        detail_checked_at = cached.detail_checked_at
-                    else:
-                        raw = source.detail(entry)
-                        detail_checked_at = checked_at
-                    offering = parse_detail(raw, entry)
+                elif fresh and cached:
+                    offering = fetch_detail(entry, cached)
                     offerings.append(
-                        offering.model_copy(update={"detail_checked_at": detail_checked_at})
+                        offering.model_copy(update={"detail_checked_at": cached.detail_checked_at})
                     )
+                else:
+                    offering = fetch_detail(entry, None)
+                    offerings.append(offering.model_copy(update={"detail_checked_at": checked_at}))
             final = [source.listing(page.number) for page in pages]
             if listing_hash(final) != listing_hash(pages):
                 raise ValueError("Pagination changed during crawl (full index recheck)")
@@ -153,7 +192,7 @@ def sync(
             failures.append(f"{type(exc).__name__}: {exc}")
         snap = CatalogueSnapshot(
             snapshot_id=str(uuid4()),
-            reported_count=count,
+            reported_count=reported[0],
             pages=tuple(pages),
             offerings=tuple(offerings),
             errors=tuple(failures),
@@ -171,7 +210,7 @@ def sync(
                 if any("Pagination changed" in error for error in errors)
                 else "rejected_validation"
             ),
-            reported_count=count,
+            reported_count=reported[0],
             parsed_count=len(offerings),
             pages_fetched=len(pages),
             errors=tuple(errors),

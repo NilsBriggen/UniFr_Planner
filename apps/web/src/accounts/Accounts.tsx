@@ -1,60 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import createClient from "openapi-fetch";
-import type { components, paths } from "../api/schema";
+import type { components } from "../api/schema";
 import type { Language } from "../i18n";
 import { Button } from "../components";
 import { usePlans } from "../planner/context";
-import { parsePlan } from "../planner/domain";
+import { parsePlan, type Plan } from "../planner/domain";
+import { useAccount } from "./AccountProvider";
+import {
+  AccountFailure as Failure,
+  accountClient as client,
+  required,
+} from "./session";
+import {
+  forgetLinks,
+  loadLinks,
+  planFingerprint,
+  rememberLinks,
+  type PlanLinks,
+} from "./links";
+import AiSettings from "./AiSettings";
 import { accountMessages } from "./messages";
 import "./accounts.css";
 
 type Cloud = components["schemas"]["SavedPlan"];
-type Identity = components["schemas"]["Identity"];
-type Link = { id: string; revision: number };
-const client = (owner?: string) =>
-  createClient<paths>({
-    baseUrl: window.location.origin,
-    fetch: (request) => fetch(request),
-    headers: owner ? { "X-Unifr-Account": owner } : undefined,
-  });
-class Failure extends Error {
-  constructor(readonly status: number) {
-    super("Account action failed");
-  }
-}
-function required<T>(result: { data?: T; response: Response }): T {
-  if (!result.response.ok || result.data === undefined)
-    throw new Failure(result.response.status);
-  return result.data;
-}
-function linksFor(username: string): Record<string, Link> {
-  try {
-    return JSON.parse(sessionStorage.getItem(`unifr.sync.${username}`) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-function remember(username: string, localId: string, plan: Cloud) {
-  try {
-    sessionStorage.setItem(
-      `unifr.sync.${username}`,
-      JSON.stringify({
-        ...linksFor(username),
-        [localId]: { id: plan.id, revision: plan.revision },
-      }),
-    );
-  } catch {
-    /* Without session storage, sync safely makes a new server copy. */
-  }
-}
 
 export default function Accounts({ language }: { language: Language }) {
   const t = accountMessages[language],
     local = usePlans();
-  const [identity, setIdentity] = useState<Identity | null>(null);
-  const identityRef = useRef<Identity | null>(null);
+  const account = useAccount();
+  const { identity, applyIdentity, identityChanged, clearIdentityChanged } =
+    account;
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
   const username = identity?.username ?? null;
   const [cloud, setCloud] = useState<Cloud[]>([]);
+  const [links, setLinks] = useState<PlanLinks>({});
   const [unreadableIds, setUnreadableIds] = useState<string[]>([]);
   const [mode, setMode] = useState<"login" | "register" | "recover">("login");
   const [recovery, setRecovery] = useState("");
@@ -70,23 +49,9 @@ export default function Accounts({ language }: { language: Language }) {
   >(null);
   const [busy, setBusy] = useState(false),
     [deleting, setDeleting] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const checking = account.checking || loading;
   const lock = useRef(false);
-  const applyIdentity = useCallback((next: Identity | null) => {
-    if (identityRef.current?.accountId !== next?.accountId) {
-      setCloud([]);
-      setUnreadableIds([]);
-      setRecovery("");
-      setDeleting(false);
-    }
-    // A registration response also contains the one-time recovery code. Keep
-    // only public identity fields here so acknowledgement clears the secret.
-    const current = next
-      ? { accountId: next.accountId, username: next.username }
-      : null;
-    identityRef.current = current;
-    setIdentity(current);
-  }, []);
   const loadPlans = useCallback(async (owner: string) => {
     const result = required(await client(owner).GET("/api/v1/account/plans"));
     const valid: Cloud[] = [],
@@ -99,66 +64,48 @@ export default function Accounts({ language }: { language: Language }) {
         unreadable.push(plan.id);
       }
     }
+    const saved = await loadLinks(owner);
     if (identityRef.current?.accountId === owner) {
       setCloud(valid);
+      setLinks(saved);
       setUnreadableIds([...new Set(unreadable)]);
     }
   }, []);
-  const revalidate = useCallback(
-    async (expected: string | null) => {
-      const result = await client().GET("/api/v1/account/session");
-      const next = result.response.status === 401 ? null : required(result);
-      if (next && !next.accountId) throw new Failure(401);
-      const changed = (next?.accountId ?? null) !== expected;
-      applyIdentity(next);
-      if (changed) {
-        setNotice("identityChanged");
-        if (next) await loadPlans(next.accountId);
-      }
-      return !changed;
-    },
-    [applyIdentity, loadPlans],
-  );
+  const accountId = identity?.accountId ?? null;
+  // A different account (sign-in, sign-out, or a cookie swapped in another
+  // tab) must never keep showing the previous account's plans or secrets.
   useEffect(() => {
+    setCloud([]);
+    setLinks({});
+    setUnreadableIds([]);
+    setDeleting(false);
+    if (!accountId) {
+      setRecovery("");
+      return;
+    }
     let active = true;
-    void client()
-      .GET("/api/v1/account/session")
-      .then(async (result) => {
-        if (!active) return;
-        if (result.data) {
-          applyIdentity(result.data);
-          await loadPlans(result.data.accountId);
-        } else if (result.response.status !== 401) setNotice("error");
-      })
+    setLoading(true);
+    void loadPlans(accountId)
       .catch(() => {
         if (active) setNotice("error");
       })
       .finally(() => {
-        if (active) setChecking(false);
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [applyIdentity, loadPlans]);
+  }, [accountId, loadPlans]);
   useEffect(() => {
-    const check = () => {
-      if (lock.current || document.visibilityState === "hidden") return;
-      lock.current = true;
-      setChecking(true);
-      void revalidate(identityRef.current?.accountId ?? null)
-        .catch(() => setNotice("error"))
-        .finally(() => {
-          lock.current = false;
-          setChecking(false);
-        });
-    };
-    window.addEventListener("focus", check);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      window.removeEventListener("focus", check);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [revalidate]);
+    if (!identityChanged) return;
+    setNotice("identityChanged");
+    clearIdentityChanged();
+  }, [identityChanged, clearIdentityChanged]);
+  async function revalidate(expected: string | null) {
+    const same = await account.revalidate(expected);
+    if (!same) setNotice("identityChanged");
+    return same;
+  }
   async function run(action: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -189,6 +136,13 @@ export default function Accounts({ language }: { language: Language }) {
   async function refresh() {
     if (identity) await loadPlans(identity.accountId);
   }
+  async function link(
+    owner: string,
+    entries: { local: Plan; id: string; revision: number; clean?: boolean }[],
+  ) {
+    const saved = await rememberLinks(owner, entries);
+    if (identityRef.current?.accountId === owner) setLinks(saved);
+  }
   async function authenticate(form: HTMLFormElement) {
     const fields = new FormData(form);
     const body = {
@@ -211,16 +165,24 @@ export default function Accounts({ language }: { language: Language }) {
     form.reset();
     applyIdentity(result);
     setRecovery("recoveryCode" in result ? String(result.recoveryCode) : "");
-    setCloud([]);
     try {
-      if (local.plans.length) {
+      // Only plans this device never linked to the account become new server
+      // copies; signing in again must not duplicate them.
+      const linked = await loadLinks(result.accountId);
+      const unlinked = local.plans.filter((plan) => !linked[plan.id]);
+      if (unlinked.length) {
         const copies = required(
           await client(result.accountId).POST("/api/v1/account/plans/import", {
-            body: { plans: local.plans },
+            body: { plans: unlinked },
           }),
         );
-        copies.plans.forEach((plan, index) =>
-          remember(result.username, local.plans[index].id, plan),
+        await link(
+          result.accountId,
+          copies.plans.map((plan, index) => ({
+            local: unlinked[index],
+            id: plan.id,
+            revision: plan.revision,
+          })),
         );
       }
       await loadPlans(result.accountId);
@@ -230,24 +192,32 @@ export default function Accounts({ language }: { language: Language }) {
     }
   }
   async function synchronize() {
-    if (!identity || !username || !local.plan) return;
-    const link = linksFor(username)[local.plan.id];
-    if (!link) {
+    if (!identity || !local.plan) return;
+    const plan = local.plan,
+      owner = identity.accountId;
+    const existing = (await loadLinks(owner))[plan.id];
+    if (!existing) {
       const result = required(
         await client(identity.accountId).POST("/api/v1/account/plans/import", {
-          body: { plans: [local.plan] },
+          body: { plans: [plan] },
         }),
       );
-      remember(username, local.plan.id, result.plans[0]);
+      await link(owner, [
+        {
+          local: plan,
+          id: result.plans[0].id,
+          revision: result.plans[0].revision,
+        },
+      ]);
       setNotice("done");
     } else {
       const result = await client(identity.accountId).PUT(
         "/api/v1/account/plans/{identifier}",
         {
-          params: { path: { identifier: link.id } },
+          params: { path: { identifier: existing.id } },
           body: {
-            revision: link.revision,
-            snapshot: { ...local.plan, id: link.id },
+            revision: existing.revision,
+            snapshot: { ...plan, id: existing.id },
           },
         },
       );
@@ -255,10 +225,20 @@ export default function Accounts({ language }: { language: Language }) {
         const conflict = result.error;
         if (!conflict || !("conflict" in conflict) || !conflict.conflict)
           throw new Failure(409);
-        remember(username, local.plan.id, conflict.conflict);
+        await link(owner, [
+          {
+            local: plan,
+            id: conflict.conflict.id,
+            revision: conflict.conflict.revision,
+            clean: false,
+          },
+        ]);
         setNotice("conflict");
       } else {
-        remember(username, local.plan.id, required(result).plan);
+        const saved = required(result).plan;
+        await link(owner, [
+          { local: plan, id: saved.id, revision: saved.revision },
+        ]);
         setNotice("done");
       }
     }
@@ -270,9 +250,6 @@ export default function Accounts({ language }: { language: Language }) {
     );
     if (!result.response.ok) throw new Failure(result.response.status);
     applyIdentity(null);
-    setCloud([]);
-    setRecovery("");
-    setDeleting(false);
   }
   async function exportAccount() {
     const archive = required(
@@ -389,6 +366,13 @@ export default function Accounts({ language }: { language: Language }) {
           <p>
             {t.signed} <strong>{username}</strong>
           </p>
+          {local.plan &&
+            links[local.plan.id] &&
+            links[local.plan.id].synced !== planFingerprint(local.plan) && (
+              <p className="account-badge" role="status">
+                {t.unsynced}
+              </p>
+            )}
           {recovery && (
             <div className="notice account-recovery" role="status">
               <h2>{t.recovery}</h2>
@@ -419,6 +403,7 @@ export default function Accounts({ language }: { language: Language }) {
               {t.logout}
             </Button>
           </div>
+          <AiSettings language={language} />
           <h2>{t.cloud}</h2>
           {unreadableIds.length > 0 && (
             <div role="alert" className="notice account-recovery">
@@ -469,7 +454,13 @@ export default function Accounts({ language }: { language: Language }) {
                       );
                       if (!(await local.save(snapshot)))
                         throw new Error("Local save failed");
-                      remember(username, snapshot.id, plan);
+                      await link(identity!.accountId, [
+                        {
+                          local: snapshot,
+                          id: plan.id,
+                          revision: plan.revision,
+                        },
+                      ]);
                       setNotice("copied");
                     })
                   }
@@ -502,15 +493,9 @@ export default function Accounts({ language }: { language: Language }) {
                   if (!result.response.ok)
                     throw new Failure(result.response.status);
                   form.reset();
+                  const owner = identity?.accountId;
                   applyIdentity(null);
-                  setCloud([]);
-                  setRecovery("");
-                  setDeleting(false);
-                  try {
-                    sessionStorage.removeItem(`unifr.sync.${username}`);
-                  } catch {
-                    /* Optional metadata. */
-                  }
+                  if (owner) await forgetLinks(owner);
                 });
               }}
             >

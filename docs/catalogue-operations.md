@@ -23,7 +23,7 @@ Read `catalogue_head` to determine the actual published generation; staging is n
 publication. A failure before staging, such as unavailable PostgreSQL, is logged and
 returns nonzero, and cannot mutate the pointer.
 
-For an opt-in server process that waits until **05:00 Europe/Zurich** every day:
+For an opt-in server process that waits until **09:00 Europe/Zurich** every day:
 
 ```sh
 docker compose -f compose.yaml -f compose.catalogue.yaml up -d catalogue-sync
@@ -98,7 +98,7 @@ Against 3,663 prior successful parses, all 42,366 meeting records, 47,800 progra
 assignments, and ECTS values were unchanged. Course 134176 had no old successful baseline.
 
 The production scheduler retries failed/rejected catalogue jobs after 15 minutes, then one hour,
-then at most every four hours (or the next regular 05:00 run if sooner). Validated detail responses
+then at most every four hours (or the next regular 09:00 run if sooner). Validated detail responses
 are checkpointed for one hour, keyed by the complete listing fingerprint, so a retry can reuse
 recent downloads without publishing an incomplete generation. Invalid detail HTML is retried
 before caching. Expired checkpoints are revalidated over HTTP; changed listings bypass them.
