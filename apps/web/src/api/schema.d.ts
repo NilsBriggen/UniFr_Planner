@@ -108,6 +108,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/account/ai/models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * List Models
+     * @description List the provider's models with the entered key, or the saved one when omitted.
+     */
+    post: operations["list_models_api_v1_account_ai_models_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/account/ai/propose": {
     parameters: {
       query?: never;
@@ -434,6 +454,30 @@ export interface components {
       role: "user" | "assistant";
       /** Content */
       content: string;
+    };
+    /** AiModel */
+    AiModel: {
+      /** Id */
+      id: string;
+      /** Name */
+      name?: string | null;
+    };
+    /** AiModels */
+    AiModels: {
+      /** Models */
+      models: components["schemas"]["AiModel"][];
+    };
+    /** AiModelsRequest */
+    AiModelsRequest: {
+      /**
+       * Provider
+       * @enum {string}
+       */
+      provider: "anthropic" | "openai_compatible";
+      /** Base Url */
+      base_url?: string | null;
+      /** Api Key */
+      api_key?: string | null;
     };
     /** AiOperation */
     AiOperation: {
@@ -1359,6 +1403,113 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Content Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivateError"];
+        };
+      };
+    };
+  };
+  list_models_api_v1_account_ai_models_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Unifr-Account"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiModelsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiModels"];
+        };
       };
       /** @description Bad Request */
       400: {

@@ -7,6 +7,8 @@ type Schemas = components["schemas"];
 export type AiSettings = Schemas["AiSettings"];
 export type AiProvider = Schemas["AiSettingsUpdate"]["provider"];
 export type AiSettingsUpdate = Schemas["AiSettingsUpdate"];
+export type AiModelsRequest = Schemas["AiModelsRequest"];
+export type AiModel = Schemas["AiModel"];
 export type AiTurn = Schemas["AiHistoryItem"];
 export type AiOperation = Schemas["AiOperation"];
 export type AiProposal = Schemas["AiProposal"];
@@ -119,6 +121,15 @@ export async function saveAiSettings(
   body: AiSettingsUpdate,
 ): Promise<AiSettings> {
   return (await call(owner, "PUT", "/settings", body, settingsTimeout)).json();
+}
+export async function fetchAiModels(
+  owner: string,
+  body: AiModelsRequest,
+): Promise<AiModel[]> {
+  const value = (await (
+    await call(owner, "POST", "/models", body, settingsTimeout)
+  ).json()) as Schemas["AiModels"];
+  return value.models;
 }
 export async function removeAiSettings(owner: string): Promise<void> {
   await call(owner, "DELETE", "/settings", undefined, settingsTimeout);

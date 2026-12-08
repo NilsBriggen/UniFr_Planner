@@ -46,6 +46,14 @@ class FakeProvider:
         if self.fail:
             raise ProviderError(self.fail)
 
+    def models(self, timeout):
+        if self.fail:
+            raise ProviderError(self.fail)
+        return [
+            ai_providers.ModelInfo("claude-sonnet-5-5", "Claude Sonnet 5.5"),
+            ai_providers.ModelInfo("claude-haiku-5-5"),
+        ]
+
     def complete(self, system, messages, tools, timeout):
         self.seen.append(copy.deepcopy(messages))
         if self.fail:
@@ -55,8 +63,13 @@ class FakeProvider:
 
 @pytest.fixture
 def fake(monkeypatch):
-    holder = {"provider": FakeProvider()}
-    monkeypatch.setattr(ai_providers, "create_provider", lambda *args: holder["provider"])
+    holder = {"provider": FakeProvider(), "calls": []}
+
+    def create(*args):
+        holder["calls"].append(args)
+        return holder["provider"]
+
+    monkeypatch.setattr(ai_providers, "create_provider", create)
     return holder
 
 
@@ -305,3 +318,105 @@ def test_account_deletion_removes_settings(client, fake):
     assert response.status_code == 204
     with create_engine(client.db_url).connect() as conn:
         assert conn.execute(select(ai_settings)).first() is None
+
+
+PUBLIC_DNS = [(2, 1, 6, "", ("93.184.216.34", 443))]
+
+
+def test_models_with_entered_and_stored_key(client, fake, monkeypatch):
+    register(client)
+    response = client.post(AI + "/models", json={"provider": "anthropic", "api_key": API_KEY})
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "models": [
+            {"id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5"},
+            {"id": "claude-haiku-5-5", "name": None},
+        ]
+    }
+    assert API_KEY not in response.text
+    assert fake["calls"][-1] == ("anthropic", "", API_KEY, None)
+    # No key and nothing saved.
+    missing = client.post(AI + "/models", json={"provider": "anthropic", "api_key": None})
+    assert missing.status_code == 400 and missing.json() == {"detail": "ai_not_configured"}
+    configure(client)
+    stored = client.post(AI + "/models", json={"provider": "anthropic"})
+    assert stored.status_code == 200
+    assert fake["calls"][-1] == ("anthropic", "", API_KEY, None)
+    # The saved key is never sent to a different provider or endpoint.
+    monkeypatch.setattr(ai_providers.socket, "getaddrinfo", lambda *a, **k: PUBLIC_DNS)
+    other = client.post(
+        AI + "/models",
+        json={"provider": "openai_compatible", "base_url": "https://llm.example.com/v1"},
+    )
+    assert other.status_code == 400 and other.json() == {"detail": "ai_not_configured"}
+    short = client.post(AI + "/models", json={"provider": "anthropic", "api_key": "x"})
+    assert short.status_code == 422
+
+
+def test_models_errors_and_ssrf(client, fake, monkeypatch):
+    assert client.post(AI + "/models", json={"provider": "anthropic"}).status_code == 401
+    register(client)
+    fake["provider"] = FakeProvider(fail="provider_auth")
+    response = client.post(AI + "/models", json={"provider": "anthropic", "api_key": API_KEY})
+    assert response.status_code == 400 and response.json() == {"detail": "provider_auth"}
+    assert API_KEY not in response.text
+    fake["provider"] = FakeProvider(fail="provider_quota")
+    response = client.post(AI + "/models", json={"provider": "anthropic", "api_key": API_KEY})
+    assert response.status_code == 502 and response.json() == {"detail": "provider_quota"}
+    for url in ("https://127.0.0.1/v1", "https://169.254.169.254/x", "http://a.example", None):
+        response = client.post(
+            AI + "/models",
+            json={"provider": "openai_compatible", "base_url": url, "api_key": API_KEY},
+        )
+        assert response.status_code == 400 and response.json() == {"detail": "invalid_base_url"}
+    monkeypatch.setattr(ai_routes, "HOURLY_ACCOUNT_LIMIT", 2)
+    response = client.post(AI + "/models", json={"provider": "anthropic", "api_key": API_KEY})
+    assert response.status_code == 429
+
+
+def test_provider_model_parsing(monkeypatch):
+    requests = []
+    pages = [
+        {
+            "data": [
+                {"id": "claude-new", "display_name": "Claude New"},
+                {"id": "", "display_name": "skip"},
+                "junk",
+            ],
+            "has_more": True,
+            "last_id": "claude-new",
+        },
+        {"data": [{"id": "claude-old"}, {"id": "claude-new"}], "has_more": False},
+    ]
+
+    def fake_get(connection, path, headers):
+        requests.append((path, headers))
+        return pages.pop(0)
+
+    monkeypatch.setattr(ai_providers, "_get", fake_get)
+    models = ai_providers.AnthropicProvider("", API_KEY).models(5)
+    assert models == [
+        ai_providers.ModelInfo("claude-new", "Claude New"),
+        ai_providers.ModelInfo("claude-old"),
+    ]
+    assert requests[0][0] == "/v1/models?limit=1000"
+    assert requests[1][0] == "/v1/models?limit=1000&after_id=claude-new"
+    assert requests[0][1]["x-api-key"] == API_KEY
+    assert requests[0][1]["anthropic-version"] == "2023-06-01"
+
+    monkeypatch.setattr(ai_providers.socket, "getaddrinfo", lambda *a, **k: PUBLIC_DNS)
+    requests.clear()
+    pages.append({"data": [{"id": "zeta"}, {"id": "Alpha"}, {"id": "beta"}]})
+    models = ai_providers.OpenAICompatibleProvider(
+        "", API_KEY, "https://llm.example.com/v1"
+    ).models(5)
+    assert [m.id for m in models] == ["Alpha", "beta", "zeta"]
+    assert requests == [("/v1/models", {"authorization": "Bearer " + API_KEY})]
+    pages.append({"error": "nope"})
+    with pytest.raises(ProviderError):
+        ai_providers.OpenAICompatibleProvider("", API_KEY, "https://llm.example.com/v1").models(5)
+    monkeypatch.setattr(
+        ai_providers.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("10.0.0.1", 443))]
+    )
+    with pytest.raises(ProviderError):
+        ai_providers.OpenAICompatibleProvider("", API_KEY, "https://llm.example.com/v1").models(5)

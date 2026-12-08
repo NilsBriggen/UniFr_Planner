@@ -15,7 +15,7 @@ import socket
 import ssl
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -73,6 +73,29 @@ class Provider(Protocol):
     ) -> Turn: ...
 
     def validate(self, timeout: float) -> None: ...
+
+    def models(self, timeout: float) -> list[ModelInfo]: ...
+
+
+def _model_entries(data: Any, name_key: str | None) -> list[ModelInfo]:
+    entries = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        raise ProviderError("provider_error")
+    result: list[ModelInfo] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        identifier = entry.get("id")
+        if not isinstance(identifier, str) or not identifier.strip() or len(identifier) > 100:
+            continue
+        name = entry.get(name_key) if name_key else None
+        result.append(
+            ModelInfo(
+                identifier.strip(),
+                name.strip()[:200] if isinstance(name, str) and name.strip() else None,
+            )
+        )
+    return result
 
 
 def _public(address: str) -> bool:
@@ -146,16 +169,47 @@ class PinnedHTTPSConnection(http.client.HTTPSConnection):
         )
 
 
+MAX_MODELS = 500
+MODEL_PAGES = 3
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    id: str
+    name: str | None = None
+
+
 def _post(
     connection: http.client.HTTPSConnection, path: str, headers: dict[str, str], body: Any
 ) -> Any:
+    return _request(connection, "POST", path, headers, body)
+
+
+def _get(connection: http.client.HTTPSConnection, path: str, headers: dict[str, str]) -> Any:
+    return _request(connection, "GET", path, headers, None)
+
+
+def _request(
+    connection: http.client.HTTPSConnection,
+    method: str,
+    path: str,
+    headers: dict[str, str],
+    body: Any,
+) -> Any:
     try:
-        connection.request(
-            "POST",
-            path,
-            body=json.dumps(body, ensure_ascii=False).encode(),
-            headers={**headers, "content-type": "application/json", "accept": "application/json"},
-        )
+        if body is None:
+            connection.request(method, path, headers={**headers, "accept": "application/json"})
+        else:
+            connection.request(
+                method,
+                path,
+                body=json.dumps(body, ensure_ascii=False).encode(),
+                headers={
+                    **headers,
+                    "content-type": "application/json",
+                    "accept": "application/json",
+                },
+            )
         response = connection.getresponse()
         data = response.read(MAX_RESPONSE_BYTES + 1)
     except (TimeoutError, socket.timeout) as error:
@@ -196,10 +250,35 @@ class AnthropicProvider:
         self.model = model
         self._key = key
 
-    def _send(self, body: dict[str, Any], timeout: float) -> Any:
-        connection = http.client.HTTPSConnection(
+    @staticmethod
+    def _connection(timeout: float) -> http.client.HTTPSConnection:
+        return http.client.HTTPSConnection(
             "api.anthropic.com", 443, timeout=timeout, context=ssl.create_default_context()
         )
+
+    def models(self, timeout: float) -> list[ModelInfo]:
+        """Newest first, as the API returns them; follows has_more/last_id pagination."""
+        result: list[ModelInfo] = []
+        after: str | None = None
+        for _ in range(MODEL_PAGES):
+            path = "/v1/models?limit=1000" + (f"&after_id={quote(after)}" if after else "")
+            data = _get(
+                self._connection(timeout),
+                path,
+                {"x-api-key": self._key, "anthropic-version": ANTHROPIC_VERSION},
+            )
+            result.extend(_model_entries(data, "display_name"))
+            last = data.get("last_id")
+            if not data.get("has_more") or not isinstance(last, str) or len(result) >= MAX_MODELS:
+                break
+            after = last
+        unique: dict[str, ModelInfo] = {}
+        for model in result:
+            unique.setdefault(model.id, model)
+        return list(unique.values())[:MAX_MODELS]
+
+    def _send(self, body: dict[str, Any], timeout: float) -> Any:
+        connection = self._connection(timeout)
         return _post(
             connection,
             "/v1/messages",
@@ -291,12 +370,22 @@ class OpenAICompatibleProvider:
         self._key = key
         self._base_url = base_url
 
-    def _send(self, body: dict[str, Any], timeout: float) -> Any:
+    def _connect(self, timeout: float) -> tuple[http.client.HTTPSConnection, str]:
         try:
             host, port, ip, prefix = resolve_public(self._base_url)
         except InvalidBaseUrl as error:
             raise ProviderError("provider_error") from error
-        connection = PinnedHTTPSConnection(host, ip, port, timeout)
+        return PinnedHTTPSConnection(host, ip, port, timeout), prefix
+
+    def models(self, timeout: float) -> list[ModelInfo]:
+        """Alphabetical by id (OpenAI-compatible servers return no useful order)."""
+        connection, prefix = self._connect(timeout)
+        data = _get(connection, prefix + "/models", {"authorization": "Bearer " + self._key})
+        unique = {m.id: m for m in _model_entries(data, "name")}
+        return sorted(unique.values(), key=lambda m: m.id.lower())[:MAX_MODELS]
+
+    def _send(self, body: dict[str, Any], timeout: float) -> Any:
+        connection, prefix = self._connect(timeout)
         return _post(
             connection,
             prefix + "/chat/completions",

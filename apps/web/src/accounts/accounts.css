@@ -58,3 +58,10 @@
 .ai-settings {
   margin-block: 2rem;
 }
+.ai-model {
+  display: grid;
+  gap: 0.5rem;
+}
+.ai-models-status:empty {
+  display: none;
+}

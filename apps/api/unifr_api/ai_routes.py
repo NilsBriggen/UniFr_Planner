@@ -70,6 +70,21 @@ class AiSettingsUpdate(Contract):
         return value
 
 
+class AiModelsRequest(Contract):
+    provider: Literal["anthropic", "openai_compatible"]
+    base_url: str | None = Field(default=None, max_length=500)
+    api_key: SecretStr | None = Field(default=None, min_length=8, max_length=400)
+
+
+class AiModel(Contract):
+    id: str
+    name: str | None = None
+
+
+class AiModels(Contract):
+    models: list[AiModel]
+
+
 class AiHistoryItem(Contract):
     role: Literal["user", "assistant"]
     content: str = Field(max_length=8000)
@@ -251,19 +266,24 @@ def read_settings(request: Request, repo: AiRepo) -> AiSettings:
     return repo.read(secret(request))
 
 
+def vetted_base_url(provider: str, value: str | None) -> str | None:
+    if provider != "openai_compatible":
+        return None
+    if not value:
+        raise AccountError(400, "invalid_base_url")
+    try:
+        base_url = ai_providers.normalize_base_url(value)
+        ai_providers.resolve_public(base_url)
+    except ai_providers.InvalidBaseUrl as error:
+        raise AccountError(400, "invalid_base_url") from error
+    return base_url
+
+
 @router.put("/settings", response_model=AiSettings)
 def write_settings(body: AiSettingsUpdate, request: Request, repo: AiRepo) -> AiSettings:
     require_available()
     cookie = secret(request)
-    base_url: str | None = None
-    if body.provider == "openai_compatible":
-        if not body.base_url:
-            raise AccountError(400, "invalid_base_url")
-        try:
-            base_url = ai_providers.normalize_base_url(body.base_url)
-            ai_providers.resolve_public(base_url)
-        except ai_providers.InvalidBaseUrl as error:
-            raise AccountError(400, "invalid_base_url") from error
+    base_url = vetted_base_url(body.provider, body.base_url)
     repo.begin_call(cookie)
     provider = ai_providers.create_provider(
         body.provider, body.model, body.api_key.get_secret_value(), base_url
@@ -276,6 +296,32 @@ def write_settings(body: AiSettingsUpdate, request: Request, repo: AiRepo) -> Ai
         raise provider_failure(error) from error
     repo.save(cookie, body, base_url)
     return repo.read(cookie)
+
+
+@router.post("/models", response_model=AiModels)
+def list_models(body: AiModelsRequest, request: Request, repo: AiRepo) -> AiModels:
+    """List the provider's models with the entered key, or the saved one when omitted."""
+    require_available()
+    cookie = secret(request)
+    base_url = vetted_base_url(body.provider, body.base_url)
+    user_id = repo.begin_call(cookie)
+    if body.api_key is not None:
+        key = body.api_key.get_secret_value()
+    else:
+        stored_provider, _, stored_base_url, key = repo.credentials(user_id)
+        # A saved key is only reused for the provider and endpoint it was saved for.
+        if stored_provider != body.provider or stored_base_url != base_url:
+            raise AccountError(400, "ai_not_configured")
+    provider = ai_providers.create_provider(body.provider, "", key, base_url)
+    try:
+        models = provider.models(VALIDATION_TIMEOUT)
+    except ai_providers.ProviderError as error:
+        if error.code == "provider_auth":
+            raise AccountError(400, "provider_auth") from error
+        raise provider_failure(error) from error
+    return AiModels(
+        models=[AiModel(id=m.id, name=m.name) for m in models[: ai_providers.MAX_MODELS]]
+    )
 
 
 @router.delete("/settings", status_code=204)

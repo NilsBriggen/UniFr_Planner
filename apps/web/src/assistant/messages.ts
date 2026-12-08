@@ -13,6 +13,14 @@ const en = {
   openai: "OpenAI-compatible",
   model: "Model",
   modelHelp: "The model name exactly as your provider expects it.",
+  fetchModels: "Fetch models",
+  fetchingModels: "Loading the provider's models…",
+  modelsLoaded: "Models loaded. Choose one from the list.",
+  noModels: "The provider returned no models. Enter the model name manually.",
+  enterManually: "Enter manually",
+  chooseFromList: "Choose from list",
+  fetchModelsHelp:
+    "Uses the key entered above, or your saved key, to list the available models.",
   baseUrl: "Base URL",
   baseUrlHelp:
     "HTTPS address of the API, for example https://api.example.com/v1",
@@ -128,6 +136,15 @@ export const assistantMessages: Record<Language, Copy> = {
     openai: "OpenAI-kompatibel",
     model: "Modell",
     modelHelp: "Der Modellname genau so, wie ihn dein Anbieter erwartet.",
+    fetchModels: "Modelle abrufen",
+    fetchingModels: "Die Modelle des Anbieters werden geladen …",
+    modelsLoaded: "Modelle geladen. Wähle eines aus der Liste.",
+    noModels:
+      "Der Anbieter hat keine Modelle geliefert. Gib den Modellnamen manuell ein.",
+    enterManually: "Manuell eingeben",
+    chooseFromList: "Aus Liste wählen",
+    fetchModelsHelp:
+      "Verwendet den oben eingegebenen oder deinen gespeicherten Schlüssel, um die verfügbaren Modelle aufzulisten.",
     baseUrl: "Basis-URL",
     baseUrlHelp:
       "HTTPS-Adresse der API, zum Beispiel https://api.example.com/v1",
@@ -245,6 +262,15 @@ export const assistantMessages: Record<Language, Copy> = {
     model: "Modèle",
     modelHelp:
       "Le nom du modèle exactement tel que votre fournisseur l’attend.",
+    fetchModels: "Récupérer les modèles",
+    fetchingModels: "Chargement des modèles du fournisseur…",
+    modelsLoaded: "Modèles chargés. Choisissez-en un dans la liste.",
+    noModels:
+      "Le fournisseur n’a renvoyé aucun modèle. Saisissez le nom du modèle manuellement.",
+    enterManually: "Saisir manuellement",
+    chooseFromList: "Choisir dans la liste",
+    fetchModelsHelp:
+      "Utilise la clé saisie ci-dessus, ou votre clé enregistrée, pour lister les modèles disponibles.",
     baseUrl: "URL de base",
     baseUrlHelp:
       "Adresse HTTPS de l’API, par exemple https://api.example.com/v1",
