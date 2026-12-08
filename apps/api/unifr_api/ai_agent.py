@@ -16,8 +16,8 @@ from .ai_providers import Message, Provider, ProviderError, Tool, ToolCall, Turn
 from .catalogue_projection import canonical_code
 from .catalogue_read import CatalogueFilters, CatalogueReadService, CourseDetail
 
-MAX_ROUNDS = 8
-DEADLINE_SECONDS = 90.0
+MAX_ROUNDS = 12
+DEADLINE_SECONDS = 300.0
 MAX_TOOL_RESULT_CHARS = 12_000
 MAX_REQUIREMENTS_CHARS = 30_000
 MAX_OPERATIONS = 20

@@ -74,7 +74,7 @@ async function failure(response: Response): Promise<AiError> {
 }
 const settingsTimeout = 30_000;
 /** Proposals wait for a model; the backend allows up to about 90 seconds. */
-export const proposeTimeout = 100_000;
+export const proposeTimeout = 320_000;
 async function call(
   owner: string,
   method: "GET" | "PUT" | "DELETE" | "POST",
