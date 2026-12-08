@@ -34,7 +34,7 @@ Errors are `{"detail": code}`:
 - `ai_providers.py` talks to the Anthropic Messages API (`claude-sonnet-5-5` by default)
   or to any OpenAI-compatible `/chat/completions` endpoint with function calling. It
   uses only the standard library (`http.client`), with timeouts and no redirects.
-- `ai_agent.py` runs a bounded tool loop: at most 12 model rounds, with a 300 s total
+- `ai_agent.py` runs a tool loop with no round limit, bounded only by a 300 s total
   deadline. The model gets read-only catalogue tools (`search_courses`, `get_course`,
   `list_terms`, `semester_offerings`, all backed by `CatalogueReadService`, with
   truncated results). It finishes by calling `propose_changes`.

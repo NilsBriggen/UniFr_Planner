@@ -16,7 +16,6 @@ from .ai_providers import Message, Provider, ProviderError, Tool, ToolCall, Turn
 from .catalogue_projection import canonical_code
 from .catalogue_read import CatalogueFilters, CatalogueReadService, CourseDetail
 
-MAX_ROUNDS = 12
 DEADLINE_SECONDS = 300.0
 MAX_TOOL_RESULT_CHARS = 12_000
 MAX_REQUIREMENTS_CHARS = 30_000
@@ -443,11 +442,11 @@ class Agent:
         messages: list[Message] = [{"role": "user", "text": self.context()}]
         last_text = ""
         nudged = False
-        for _ in range(MAX_ROUNDS):
+        while True:
             remaining = DEADLINE_SECONDS - (self.clock() - start)
             if remaining <= 1:
                 raise ProviderError("provider_timeout")
-            turn: Turn = self.provider.complete(system, messages, TOOLS, min(remaining, 60.0))
+            turn: Turn = self.provider.complete(system, messages, TOOLS, remaining)
             if turn.text:
                 last_text = turn.text
             proposal = next((c for c in turn.calls if c.name == "propose_changes"), None)
