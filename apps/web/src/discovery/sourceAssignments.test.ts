@@ -167,3 +167,34 @@ it("includes cross-faculty Business Informatics but rejects unsupported versions
     ]),
   ).toEqual([]);
 });
+
+it("shows Communication minors' catalogue assignments (regression: empty programme view)", () => {
+  const fr = {
+    programme: "MiBa - Communication et médias - 30 ECTS",
+    version: "2022-SA_V01",
+    paths: [],
+  };
+  const de = {
+    programme: "MiBa -Mass Media and Communication Research - 30 ECTS",
+    version: "2021-SA_V02",
+    paths: [],
+  };
+  expect(
+    sourceAssignmentMatches(
+      plan("bachelor-com-mediacommunicationfrench", "minor-30"),
+      [fr],
+    ),
+  ).toEqual([fr]);
+  expect(
+    sourceAssignmentMatches(
+      plan("bachelor-com-mediacommunicationgerman", "minor-30"),
+      [de],
+    ),
+  ).toEqual([de]);
+  expect(
+    sourceAssignmentMatches(
+      plan("bachelor-com-mediacommunicationgerman", "major-120"),
+      [fr, de],
+    ),
+  ).toEqual([]);
+});
